@@ -34,7 +34,7 @@ html[data-wechat-mode="true"] body.wechat-mode {
     /* Keep the site's original theme outside the main conversation. */
     --wechat-composer-safe-bottom: env(safe-area-inset-bottom, 0px);
     --wechat-title-offset-y: -1.667px;
-    --wechat-title-weight: 500;
+    --wechat-title-weight: 550;
 }
 
 /* Keep the home-indicator inset while idle, but remove it as soon as the
@@ -264,7 +264,7 @@ html[data-wechat-mode="true"] body.wechat-mode .partner-name-line #partner-name 
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    font-size: 16.75px !important;
+    font-size: 16.5px !important;
     font-weight: var(--wechat-title-weight) !important;
     line-height: 58px !important;
     text-align: center !important;
