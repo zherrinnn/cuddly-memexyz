@@ -18909,7 +18909,7 @@ function showModal(modalElement, focusElement = null) {
                         <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 12px;border:1px solid var(--border-color);border-radius:12px;background:var(--primary-bg);font-size:13px;color:var(--text-primary);transition:border-color 0.2s;">
                             <input type="checkbox" id="_exp_replies" style="accent-color:var(--accent-color);width:15px;height:15px;">
                             <i class="fas fa-reply" style="color:var(--accent-color);width:16px;text-align:center;"></i>
-                            <span>字卡回复库</span>
+                            <span>字卡回复库与表情包 <span style="font-size:11px;color:var(--text-secondary);">含图片，文件可能较大</span></span>
                         </label>
                         <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 12px;border:1px solid var(--border-color);border-radius:12px;background:var(--primary-bg);font-size:13px;color:var(--text-primary);transition:border-color 0.2s;">
                             <input type="checkbox" id="_exp_ann" style="accent-color:var(--accent-color);width:15px;height:15px;">
@@ -19005,6 +19005,8 @@ function showModal(modalElement, focusElement = null) {
                         if (Object.keys(_pokeSymData).length) exportObj.pokeSymbols = _pokeSymData;
                         // 我的表情库
                         if (myStickerLibrary && myStickerLibrary.length > 0) exportObj.myStickerLibrary = myStickerLibrary;
+                        // 表情库图片与字卡回复属于同一可恢复资源模块，必须一并导出。
+                        if (stickerLibrary && stickerLibrary.length > 0) exportObj.stickerLibrary = stickerLibrary;
                         exportObj.exportModules.push('customReplies');
                     }
                     if (inclAnn)      { exportObj.anniversaries = anniversaries; exportObj.exportModules.push('anniversaries'); }
@@ -19012,7 +19014,6 @@ function showModal(modalElement, focusElement = null) {
                         exportObj.customThemes = customThemes;
                         // 主题方案
                         if (themeSchemes && themeSchemes.length > 0) exportObj.themeSchemes = themeSchemes;
-                        // stickerLibrary 体积较大，这里不再随聊天备份导出
                         exportObj.exportModules.push('themes');
                     }
 
@@ -19167,7 +19168,9 @@ function showModal(modalElement, focusElement = null) {
 
                     const hasMessages  = importedData.messages && Array.isArray(importedData.messages);
                     const hasSettings  = !!importedData.settings;
-                    const hasReplies   = importedData.customReplies && Array.isArray(importedData.customReplies);
+                    const hasReplies   = (importedData.customReplies && Array.isArray(importedData.customReplies)) ||
+                                         (importedData.myStickerLibrary && Array.isArray(importedData.myStickerLibrary)) ||
+                                         (importedData.stickerLibrary && Array.isArray(importedData.stickerLibrary));
                     const hasAnn       = importedData.anniversaries && Array.isArray(importedData.anniversaries);
                     const hasThemes    = !!importedData.customThemes || !!importedData.stickerLibrary;
 
@@ -19263,11 +19266,11 @@ function showModal(modalElement, focusElement = null) {
                         }
                         // 我的表情库
                         if (doReplies  && importedData.myStickerLibrary && Array.isArray(importedData.myStickerLibrary)) myStickerLibrary = importedData.myStickerLibrary;
+                        if (doReplies  && importedData.stickerLibrary && Array.isArray(importedData.stickerLibrary)) stickerLibrary = importedData.stickerLibrary;
                         if (doAnn      && importedData.anniversaries)   anniversaries  = importedData.anniversaries;
                         if (doThemes   && importedData.customThemes)    customThemes   = importedData.customThemes;
                         // 主题方案
                         if (doThemes   && importedData.themeSchemes   && Array.isArray(importedData.themeSchemes))   themeSchemes   = importedData.themeSchemes;
-                        if (doThemes   && importedData.stickerLibrary)  stickerLibrary = importedData.stickerLibrary;
 
                         saveData();
                         if (doMsgs && typeof renderMessages === 'function') renderMessages();
