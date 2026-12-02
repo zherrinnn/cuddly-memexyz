@@ -11,6 +11,7 @@
     var runtimeFrame = 0;
     var viewportFrame = 0;
     var savedPresentationSettings = null;
+    var stickerPickerOrigin = null;
 
     var RUNTIME_OVERRIDES = [
         {
@@ -126,7 +127,7 @@
             properties: {
                 'align-self': 'center',
                 'font-family': '-apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif',
-                'font-weight': '400',
+                'font-weight': 'var(--wechat-title-weight)',
                 'position': 'relative',
                 'z-index': '12',
                 'transform': 'translateY(var(--wechat-title-offset-y))'
@@ -173,15 +174,6 @@
                 'flex': '0 0 40px',
                 'margin': '0',
                 'padding': '0'
-            }
-        },
-        {
-            selector: '.main-chat-area',
-            properties: {
-                'padding-top': 'calc(38px + env(safe-area-inset-top, 0px))',
-                'padding-bottom': '0',
-                'height': '100%',
-                'flex': '1 1 auto'
             }
         },
         {
@@ -429,10 +421,10 @@
         var baseName = preferredPartnerName() || nameElement.getAttribute('data-wechat-base-name') || '对方';
 
         if (isTyping) {
-            nameElement.classList.add('wechat-partner-typing');
-            nameElement.textContent = '对方正在输入···';
+            if (nameElement.textContent !== '对方正在输入···') {
+                nameElement.textContent = '对方正在输入···';
+            }
         } else {
-            nameElement.classList.remove('wechat-partner-typing');
             if (!enabled) {
                 baseName = nameElement.getAttribute('data-wechat-base-name') || baseName;
                 nameElement.removeAttribute('data-wechat-base-name');
@@ -603,24 +595,28 @@
     function syncWechatViewport() {
         var viewport = window.visualViewport;
         var shell = document.getElementById('dc-layout');
-        if (!viewport || !shell) return;
+        var conversation = document.querySelector('#dc-main .main-chat-area');
+        if (!viewport || !shell || !conversation) return;
         if (!enabled) {
             shell.style.removeProperty('--wechat-viewport-top');
-            shell.style.removeProperty('--wechat-viewport-height');
+            conversation.style.removeProperty('height');
             return;
         }
         if (viewport.scale !== 1) return;
 
-        var chat = document.getElementById('chat-container');
-        var previousHeight = chat ? chat.clientHeight : 0;
-        var stickToBottom = chat && chat.scrollHeight - chat.scrollTop - previousHeight < 120;
+        var top = Math.max(0, viewport.offsetTop) + 'px';
+        var height = viewport.height + 'px';
+        var heightChanged = conversation.style.height !== height;
+        var chat = heightChanged ? document.getElementById('chat-container') : null;
+        var isNearBottom = chat && chat.scrollHeight - chat.scrollTop - chat.clientHeight < 120;
 
         // Mobile Safari can pan the visual viewport as well as resize it.
-        shell.style.setProperty('--wechat-viewport-top', Math.max(0, viewport.offsetTop) + 'px');
-        shell.style.setProperty('--wechat-viewport-height', viewport.height + 'px');
-        if (stickToBottom && chat.clientHeight !== previousHeight) {
-            chat.scrollTo({ top: chat.scrollHeight, behavior: 'instant' });
+        if (shell.style.getPropertyValue('--wechat-viewport-top') !== top) {
+            shell.style.setProperty('--wechat-viewport-top', top);
         }
+        if (heightChanged) conversation.style.setProperty('height', height, 'important');
+        // Use the chat container's original CSS scroll behavior after resizing.
+        if (isNearBottom) chat.scrollTop = chat.scrollHeight;
     }
 
     function scheduleWechatViewport() {
@@ -629,6 +625,21 @@
             viewportFrame = 0;
             syncWechatViewport();
         });
+    }
+
+    function syncWechatStickerDock() {
+        var picker = document.getElementById('user-sticker-picker');
+        var composer = document.querySelector('#dc-main .input-area-wrapper');
+        if (!picker || !composer) return;
+        if (enabled && !stickerPickerOrigin) {
+            stickerPickerOrigin = picker.parentNode;
+            picker.classList.remove('active');
+            composer.after(picker);
+        } else if (!enabled && stickerPickerOrigin) {
+            picker.classList.remove('active');
+            stickerPickerOrigin.appendChild(picker);
+            stickerPickerOrigin = null;
+        }
     }
 
     function applyMode(value, options) {
@@ -646,6 +657,7 @@
         }
         syncWechatPresentationSettings(enabled);
         syncCustomCssIsolation(enabled);
+        syncWechatStickerDock();
         if (changed || options.forceRender) rerenderConversation();
         applyRuntimeOverrides();
         syncWechatViewport();
@@ -814,11 +826,11 @@
         bindWechatHeaderEntries();
         createWechatContinueButton();
         bindTypingHeader();
-        applyMode(readStoredMode(), { persist: false, announce: false });
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', scheduleWechatViewport);
             window.visualViewport.addEventListener('scroll', scheduleWechatViewport);
         }
+        applyMode(readStoredMode(), { persist: false, announce: false });
 
         if (!runtimeObserver && document.body) {
             runtimeObserver = new MutationObserver(function (mutations) {
@@ -829,7 +841,7 @@
                     if (mutation.type === 'attributes' && mutation.target === document.body && mutation.attributeName === 'class') return true;
                     return mutation.type === 'attributes' && mutation.attributeName === 'style' &&
                         mutation.target && mutation.target.matches &&
-                        mutation.target.matches('.header, .header-inner, .header-right, .header-left, .header-actions, .header-right > .user-info:first-child, #dc-mobile-open-btn, #partner-name, .partner-name-line, .main-chat-area, .input-area-wrapper, .input-area, .message-input, #chat-plus-btn, #combo-btn, #wechat-continue-btn, .wx-clean-time-capsule, .wx-clean-time-capsule span, .custom-independent-label, .message-time, .msg-time, .time-label, .message-meta, .meta-timestamp, .discord-inline-timestamp, .timestamp, .msg-timestamp, .inline-timestamp, .read-receipt, .discord-read-receipt, .meta-read-receipt, .typing-indicator-label, .typing-indicator-settings-hint');
+                        mutation.target.matches('.header, .header-inner, .header-right, .header-left, .header-actions, .header-right > .user-info:first-child, #dc-mobile-open-btn, #partner-name, .partner-name-line, .input-area-wrapper, .input-area, .message-input, #chat-plus-btn, #combo-btn, #wechat-continue-btn, .wx-clean-time-capsule, .wx-clean-time-capsule span, .custom-independent-label, .message-time, .msg-time, .time-label, .message-meta, .meta-timestamp, .discord-inline-timestamp, .timestamp, .msg-timestamp, .inline-timestamp, .read-receipt, .discord-read-receipt, .meta-read-receipt, .typing-indicator-label, .typing-indicator-settings-hint');
                 });
                 if (needsRefresh) scheduleRuntimeOverrides();
             });

@@ -12777,7 +12777,7 @@ html[data-theme="dark"] .wx-clean-time-capsule span {
         <button class="batch-btn input-btn collapse-hideable" id="batch-btn" title="批量发送模式"><i class="fas fa-layer-group"></i></button>
         <button class="send-btn input-btn" id="send-btn" title="发送消息"><i class="fas fa-paper-plane"></i></button>
         
-        <div class="sticker-picker-popover" id="user-sticker-picker">
+        <div class="sticker-picker-popover" id="user-sticker-picker" role="region" aria-label="表情包">
             <div class="combo-tabs-header">
                 <button class="combo-tab-btn active" data-tab="my-sticker"><i class="fas fa-user" style="font-size:10px;"></i> 我</button>
                 <button class="combo-tab-btn" data-tab="partner-sticker"><i class="fas fa-heart" style="font-size:10px;"></i> 对方</button>
@@ -27422,25 +27422,45 @@ function initComboMenu() {
     if (!comboBtn || !picker) return;
     
     if (comboBtn.dataset.initialized) return;
+    const messageInput = document.getElementById('message-input');
+    const isDocked = () => picker.parentElement?.classList.contains('main-chat-area');
+
+    function setPickerOpen(open) {
+        if (picker.classList.contains('active') === open) return;
+        const chat = isDocked() ? document.getElementById('chat-container') : null;
+        const followChat = chat && chat.scrollHeight - chat.scrollTop - chat.clientHeight < 120;
+        if (open && chat && document.activeElement === messageInput) messageInput.blur();
+        picker.classList.toggle('active', open);
+        if (followChat) chat.scrollTop = chat.scrollHeight;
+    }
+
+    comboBtn.setAttribute('aria-controls', picker.id);
+    const syncExpanded = () => comboBtn.setAttribute('aria-expanded', String(picker.classList.contains('active')));
+    new MutationObserver(syncExpanded).observe(picker, { attributes: true, attributeFilter: ['class'] });
+    syncExpanded();
     
     comboBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const isActive = picker.classList.contains('active');
-        
-        if (isActive) {
-            picker.classList.remove('active');
-        } else {
-            switchTab('my-sticker');
-            picker.classList.add('active');
-        }
+        const open = !picker.classList.contains('active');
+        if (open) switchTab('my-sticker');
+        setPickerOpen(open);
     });
     
     comboBtn.dataset.initialized = 'true';
 
     document.addEventListener('click', (e) => {
         if (!picker.contains(e.target) && !comboBtn.contains(e.target)) {
-            picker.classList.remove('active');
+            setPickerOpen(false);
         }
+    });
+
+    messageInput?.addEventListener('focus', () => {
+        if (isDocked()) setPickerOpen(false);
+    });
+    picker.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !isDocked()) return;
+        setPickerOpen(false);
+        comboBtn.focus();
     });
 
     const tabs = picker.querySelectorAll('.combo-tab-btn');
@@ -33018,15 +33038,14 @@ playlist.style.top = (rect.top + (player.classList.contains('collapsed') ? 65 : 
 
             // ── 键盘弹出时自动滚动聊天到底部 ──
             function _scrollChatToBottom() {
+                if (window.visualViewport && document.documentElement.dataset.wechatMode === 'true') return;
                 const c = DOMElements.chatContainer;
                 if (!c) return;
                 const isNearBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 120;
                 if (isNearBottom) c.scrollTop = c.scrollHeight;
             }
             if (window.visualViewport) {
-                window.visualViewport.addEventListener('resize', () => {
-                    if (document.documentElement.dataset.wechatMode !== 'true') _scrollChatToBottom();
-                });
+                window.visualViewport.addEventListener('resize', _scrollChatToBottom);
             }
             DOMElements.messageInput.addEventListener('focus', () => {
                 setTimeout(_scrollChatToBottom, 100);
@@ -41692,8 +41711,8 @@ window.addEventListener('load', function() {
 })();
 </script>
 
-<link rel="stylesheet" href="./wechat-mode.css?v=20261202-2">
+<link rel="stylesheet" href="./wechat-mode.css?v=20261202-11">
 <script src="./dictionary-spell-data.js?v=20261101-4"></script>
-<script src="./wechat-mode.js?v=20261202-2"></script>
+<script src="./wechat-mode.js?v=20261202-10"></script>
 <script src="./dictionary-spell.js?v=20261101-9"></script>
 </html>

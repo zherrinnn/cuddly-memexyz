@@ -34,6 +34,7 @@ html[data-wechat-mode="true"] body.wechat-mode {
     /* Keep the site's original theme outside the main conversation. */
     --wechat-composer-safe-bottom: env(safe-area-inset-bottom, 0px);
     --wechat-title-offset-y: -1.667px;
+    --wechat-title-weight: 600;
 }
 
 /* Keep the home-indicator inset while idle, but remove it as soon as the
@@ -86,7 +87,7 @@ html[data-wechat-mode="true"] body.wechat-mode #dc-layout {
     width: 100% !important;
     max-width: 920px !important;
     height: 100% !important;
-    height: var(--wechat-viewport-height, 100dvh) !important;
+    height: 100dvh !important;
     margin: 0 auto !important;
     background: var(--wc-bg) !important;
     border-inline: 0.5px solid var(--wc-line) !important;
@@ -98,10 +99,24 @@ html[data-wechat-mode="true"] body.wechat-mode #dc-main {
     height: 100% !important;
     min-width: 0 !important;
     background: var(--wc-bg) !important;
+    isolation: isolate;
     overflow: hidden !important;
 }
 
-html[data-wechat-mode="true"] body.wechat-mode #dc-main::before,
+/* Size the wallpaper against the full viewport. The conversation clips this
+   layer as the keyboard opens instead of rescaling the wallpaper. */
+html[data-wechat-mode="true"] body.wechat-mode #dc-main::before {
+    content: "";
+    display: block !important;
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100vh;
+    height: 100lvh;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--chat-bg-image, none) center / cover no-repeat !important;
+}
+
 html[data-wechat-mode="true"] body.wechat-mode #dc-main::after {
     content: none !important;
     display: none !important;
@@ -115,9 +130,12 @@ body:not(.wechat-mode) #wechat-more-btn {
 html[data-wechat-mode="true"] body.wechat-mode .header,
 html[data-wechat-mode="true"] body.wechat-mode.compact-header-mode .header,
 html[data-wechat-mode="true"] body.wechat-mode:not(.compact-header-mode) .header {
-    position: absolute !important;
+    position: fixed !important;
     z-index: 60 !important;
-    inset: 0 0 auto !important;
+    inset: var(--wechat-viewport-top, 0px) 0 auto !important;
+    width: 100% !important;
+    max-width: 920px !important;
+    margin-inline: auto !important;
     box-sizing: border-box !important;
     height: calc(58px + env(safe-area-inset-top, 0px)) !important;
     min-height: calc(58px + env(safe-area-inset-top, 0px)) !important;
@@ -129,6 +147,7 @@ html[data-wechat-mode="true"] body.wechat-mode:not(.compact-header-mode) .header
     border-radius: 0 !important;
     box-shadow: none !important;
     opacity: 1 !important;
+    transition: none !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
 }
@@ -245,8 +264,8 @@ html[data-wechat-mode="true"] body.wechat-mode .partner-name-line #partner-name 
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    font-size: 17px !important;
-    font-weight: 400 !important;
+    font-size: 16px !important;
+    font-weight: var(--wechat-title-weight) !important;
     line-height: 58px !important;
     text-align: center !important;
     text-overflow: ellipsis !important;
@@ -315,38 +334,89 @@ html[data-wechat-mode="true"] body.wechat-mode:not(.compact-header-mode) .main-c
 html[data-wechat-mode="true"] body.wechat-mode.compact-header-mode .main-chat-area {
     box-sizing: border-box !important;
     height: 100% !important;
-    flex: 1 1 auto !important;
+    flex: 0 0 auto !important;
     min-height: 0 !important;
     padding: calc(58px + env(safe-area-inset-top, 0px)) 0 0 !important;
-    background-color: var(--wc-bg) !important;
-    background-image: var(--chat-bg-image, none) !important;
-    background-size: cover !important;
-    background-position: center center !important;
-    background-repeat: no-repeat !important;
+    background: transparent !important;
 }
 
 html[data-wechat-mode="true"] body.wechat-mode .chat-container {
     padding: 12px clamp(12px, 3vw, 26px) 18px !important;
     background: transparent !important;
     scroll-padding-top: 16px !important;
-}
-
-/* Keep user-selected wallpaper active in WeChat mode.  Painting it on the
-   full conversation plane also lets the translucent navigation bar blur it. */
-html[data-wechat-mode="true"] body.wechat-mode.with-background .main-chat-area,
-html[data-wechat-mode="true"] body.wechat-mode.with-background.compact-header-mode .main-chat-area,
-html[data-wechat-mode="true"] body.wechat-mode.with-background:not(.compact-header-mode) .main-chat-area {
-    background-color: var(--wc-bg) !important;
-    background-image: var(--chat-bg-image) !important;
-    background-size: cover !important;
-    background-position: center center !important;
-    background-repeat: no-repeat !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
 }
 
 html[data-wechat-mode="true"] body.wechat-mode.with-background .chat-container {
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
+}
+
+/* Dock the sticker library below the composer, in the keyboard area. */
+html[data-wechat-mode="true"] body.wechat-mode .main-chat-area:has(> #user-sticker-picker.active) > .input-area-wrapper {
+    --wechat-composer-safe-bottom: 0px;
+}
+
+html[data-wechat-mode="true"] body.wechat-mode .main-chat-area > #user-sticker-picker {
+    position: relative !important;
+    inset: auto !important;
+    flex: 0 0 auto;
+    width: 100% !important;
+    height: min(34svh, 300px, 45%) !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    box-sizing: border-box;
+    margin: 0 !important;
+    padding: 0 0 env(safe-area-inset-bottom, 0px) !important;
+    border: 0 !important;
+    border-top: 1px solid var(--wc-line) !important;
+    border-radius: 0 !important;
+    background: var(--wc-bar) !important;
+    box-shadow: none !important;
+    transform: none !important;
+    animation: none !important;
+}
+
+html[data-wechat-mode="true"] body.wechat-mode .main-chat-area > #user-sticker-picker.active {
+    display: flex !important;
+}
+
+html[data-wechat-mode="true"] body.wechat-mode #user-sticker-picker .combo-tabs-header {
+    gap: 4px;
+    padding: 5px 10px;
+    background: transparent !important;
+    border-color: var(--wc-line) !important;
+}
+
+html[data-wechat-mode="true"] body.wechat-mode #user-sticker-picker .combo-tab-btn {
+    flex: 0 1 auto;
+    min-height: 40px;
+    padding-inline: clamp(7px, 3vw, 16px);
+    color: var(--wc-ink) !important;
+    white-space: nowrap;
+    border-radius: 9px;
+    transition: background-color .15s ease;
+}
+
+html[data-wechat-mode="true"] body.wechat-mode #user-sticker-picker .combo-tab-btn.active {
+    background: color-mix(in srgb, var(--wc-green) 25%, var(--wc-bar)) !important;
+    box-shadow: none !important;
+}
+
+html[data-wechat-mode="true"] body.wechat-mode #user-sticker-picker .combo-content-area {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: transparent !important;
+}
+
+html[data-wechat-mode="true"] body.wechat-mode #user-sticker-picker .sticker-grid-view {
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+    gap: 8px;
+    max-width: 660px;
+    margin-inline: auto;
 }
 
 html[data-wechat-mode="true"] body.wechat-mode .empty-state {
@@ -624,12 +694,6 @@ html[data-wechat-mode="true"] body.wechat-mode .typing-dot {
     background: #777777 !important;
 }
 
-html[data-wechat-mode="true"] body.wechat-mode #partner-name.wechat-partner-typing {
-    /* Keep the same typography when the title switches to the typing status. */
-    font-size: 17px !important;
-    font-weight: 400 !important;
-}
-
 /* WeChat composer. */
 html[data-wechat-mode="true"] body.wechat-mode .input-area-wrapper,
 html[data-wechat-mode="true"] body.wechat-mode.composer-line-mode .input-area-wrapper {
@@ -654,8 +718,8 @@ html[data-wechat-mode="true"] body.wechat-mode.composer-line-mode .input-area-wr
     background: rgba(246, 246, 246, 0.96) !important;
     border-top: 0.5px solid var(--wc-line) !important;
     box-shadow: none !important;
-    -webkit-backdrop-filter: blur(20px) saturate(145%) !important;
-    backdrop-filter: blur(20px) saturate(145%) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
 }
 
 html[data-wechat-mode="true"] body.wechat-mode .input-area-wrapper > .batch-preview,
