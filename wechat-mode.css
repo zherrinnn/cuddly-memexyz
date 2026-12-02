@@ -34,7 +34,7 @@ html[data-wechat-mode="true"] body.wechat-mode {
     /* Keep the site's original theme outside the main conversation. */
     --wechat-composer-safe-bottom: env(safe-area-inset-bottom, 0px);
     --wechat-title-offset-y: -1.667px;
-    --wechat-title-weight: 600;
+    --wechat-title-weight: 500;
 }
 
 /* Keep the home-indicator inset while idle, but remove it as soon as the
@@ -264,7 +264,7 @@ html[data-wechat-mode="true"] body.wechat-mode .partner-name-line #partner-name 
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    font-size: 16px !important;
+    font-size: 16.75px !important;
     font-weight: var(--wechat-title-weight) !important;
     line-height: 58px !important;
     text-align: center !important;
@@ -352,71 +352,6 @@ html[data-wechat-mode="true"] body.wechat-mode.with-background .chat-container {
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
-}
-
-/* Dock the sticker library below the composer, in the keyboard area. */
-html[data-wechat-mode="true"] body.wechat-mode .main-chat-area:has(> #user-sticker-picker.active) > .input-area-wrapper {
-    --wechat-composer-safe-bottom: 0px;
-}
-
-html[data-wechat-mode="true"] body.wechat-mode .main-chat-area > #user-sticker-picker {
-    position: relative !important;
-    inset: auto !important;
-    flex: 0 0 auto;
-    width: 100% !important;
-    height: min(34svh, 300px, 45%) !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    box-sizing: border-box;
-    margin: 0 !important;
-    padding: 0 0 env(safe-area-inset-bottom, 0px) !important;
-    border: 0 !important;
-    border-top: 1px solid var(--wc-line) !important;
-    border-radius: 0 !important;
-    background: var(--wc-bar) !important;
-    box-shadow: none !important;
-    transform: none !important;
-    animation: none !important;
-}
-
-html[data-wechat-mode="true"] body.wechat-mode .main-chat-area > #user-sticker-picker.active {
-    display: flex !important;
-}
-
-html[data-wechat-mode="true"] body.wechat-mode #user-sticker-picker .combo-tabs-header {
-    gap: 4px;
-    padding: 5px 10px;
-    background: transparent !important;
-    border-color: var(--wc-line) !important;
-}
-
-html[data-wechat-mode="true"] body.wechat-mode #user-sticker-picker .combo-tab-btn {
-    flex: 0 1 auto;
-    min-height: 40px;
-    padding-inline: clamp(7px, 3vw, 16px);
-    color: var(--wc-ink) !important;
-    white-space: nowrap;
-    border-radius: 9px;
-    transition: background-color .15s ease;
-}
-
-html[data-wechat-mode="true"] body.wechat-mode #user-sticker-picker .combo-tab-btn.active {
-    background: color-mix(in srgb, var(--wc-green) 25%, var(--wc-bar)) !important;
-    box-shadow: none !important;
-}
-
-html[data-wechat-mode="true"] body.wechat-mode #user-sticker-picker .combo-content-area {
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    background: transparent !important;
-}
-
-html[data-wechat-mode="true"] body.wechat-mode #user-sticker-picker .sticker-grid-view {
-    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
-    gap: 8px;
-    max-width: 660px;
-    margin-inline: auto;
 }
 
 html[data-wechat-mode="true"] body.wechat-mode .empty-state {
