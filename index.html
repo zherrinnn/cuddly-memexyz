@@ -16962,26 +16962,36 @@ const loadData = async () => {
         if (!results.some(item => item.status === 'fulfilled')) {
             throw new Error('本地存储读取全部失败，已停止空数据覆盖');
         }
+        // 早期版本曾把这些资源保存在 localStorage。聊天记录与背景已有
+        // 回退读取，而头像、字卡、表情包没有，导致 IndexedDB 暂时不可用时
+        // 只会丢失这些资源的显示。仅在当前会话键确实为空时才读取同名旧键。
+        const getLegacyResource = (value, baseKey) => {
+            if (value !== null && value !== undefined) return value;
+            const raw = safeGetItem(getStorageKey(baseKey));
+            if (raw === null || raw === undefined || raw === '') return null;
+            try { return JSON.parse(raw); }
+            catch (e) { return raw; }
+        };
 
         const savedSettings = getVal(0);
         const savedMessages = getVal(1);
         const savedBgGallery = getVal(2);
-        const savedCustomReplies = getVal(3);
+        const savedCustomReplies = getLegacyResource(getVal(3), 'customReplies');
         const savedPokes = getVal(4);
         const savedStatuses = getVal(5);
         const savedMottos = getVal(6);
         const savedIntros = getVal(7);
         const savedAnniversaries = getVal(8);
-        const savedStickers = getVal(9);
+        const savedStickers = getLegacyResource(getVal(9), 'stickerLibrary');
         const savedCustomThemes = getVal(10);
         const savedChatBg = getVal(11);
-        const partnerAvatarSrc = getVal(12);
-        const myAvatarSrc = getVal(13);
+        const partnerAvatarSrc = getLegacyResource(getVal(12), 'partnerAvatar');
+        const myAvatarSrc = getLegacyResource(getVal(13), 'myAvatar');
         const savedPartnerPersonas = getVal(14);
         const savedShowNameConfig = getVal(15);
         const savedThemeSchemes = getVal(16);
         const savedCustomEmojis = getVal(23);
-        const savedMyStickers = getVal(17);
+        const savedMyStickers = getLegacyResource(getVal(17), 'myStickerLibrary');
         const savedReplyGroups = getVal(18);
         const savedPokeGroups = getVal(19);
         const savedStatusGroups = getVal(20);
@@ -17329,13 +17339,15 @@ const saveData = async () => {
     if (partnerAvatarSrc) {
         promises.push({ key: 'partnerAvatar', val: () => localforage.setItem(getStorageKey('partnerAvatar'), partnerAvatarSrc) });
     } else {
-        promises.push({ key: 'partnerAvatar', val: () => localforage.removeItem(getStorageKey('partnerAvatar')) });
+        // 头像节点可能在启动时尚未渲染。保留已有资源键，不能用空节点覆盖它。
+        console.warn('[saveData] 对方头像节点为空，保留已有头像数据');
     }
 
     if (myAvatarSrc) {
         promises.push({ key: 'myAvatar', val: () => localforage.setItem(getStorageKey('myAvatar'), myAvatarSrc) });
     } else {
-        promises.push({ key: 'myAvatar', val: () => localforage.removeItem(getStorageKey('myAvatar')) });
+        // 同上，避免启动竞态把我方头像误删。
+        console.warn('[saveData] 我方头像节点为空，保留已有头像数据');
     }
 
     const results = await Promise.allSettled(promises.map(p => {
@@ -41690,7 +41702,7 @@ window.addEventListener('load', function() {
 })();
 </script>
 
-<link rel="stylesheet" href="./wechat-mode.css?v=20261202-18">
+<link rel="stylesheet" href="./wechat-mode.css?v=20261202-19">
 <script src="./dictionary-spell-data.js?v=20261101-4"></script>
 <script src="./wechat-mode.js?v=20261202-17"></script>
 <script src="./dictionary-spell.js?v=20261101-9"></script>

@@ -266,7 +266,7 @@ html[data-wechat-mode="true"] body.wechat-mode .partner-name-line #partner-name 
     box-shadow: none !important;
     font-size: 17px !important;
     font-weight: var(--wechat-title-weight) !important;
-    letter-spacing: -0.1px !important;
+    letter-spacing: -0.025em !important;
     line-height: 58px !important;
     text-align: center !important;
     text-overflow: ellipsis !important;
@@ -1204,7 +1204,7 @@ html[data-wechat-mode="true"] body.wechat-mode #dc-mobile-open-btn {
     margin: 0 !important;
     align-self: center !important;
     --wechat-back-size: 24px 24px;
-    --wechat-back-position: calc(50% - 1.17px) calc(50% - 4.93px);
+    --wechat-back-position: calc(50% - 1.17px) calc(50% - 2.93px);
     background-size: var(--wechat-back-size) !important;
     background-position: var(--wechat-back-position) !important;
     background-image: url("./assets/back-clean.svg?v=20261202-17") !important;
@@ -1248,7 +1248,7 @@ html[data-wechat-mode="true"] body.wechat-mode #wechat-more-btn {
     min-height: 38px !important;
     margin: 0 !important;
     --wechat-more-size: 24px 24px;
-    --wechat-more-position: calc(50% + 1px) calc(50% - 4.97px);
+    --wechat-more-position: calc(50% + 1px) calc(50% - 2.97px);
     background-size: var(--wechat-more-size) !important;
     background-position: var(--wechat-more-position) !important;
     background-image: url("./assets/more-clean.svg") !important;
