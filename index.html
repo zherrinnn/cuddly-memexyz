@@ -33018,14 +33018,15 @@ playlist.style.top = (rect.top + (player.classList.contains('collapsed') ? 65 : 
 
             // ── 键盘弹出时自动滚动聊天到底部 ──
             function _scrollChatToBottom() {
-                if (window.visualViewport && document.documentElement.dataset.wechatMode === 'true') return;
                 const c = DOMElements.chatContainer;
                 if (!c) return;
                 const isNearBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 120;
                 if (isNearBottom) c.scrollTop = c.scrollHeight;
             }
             if (window.visualViewport) {
-                window.visualViewport.addEventListener('resize', _scrollChatToBottom);
+                window.visualViewport.addEventListener('resize', () => {
+                    if (document.documentElement.dataset.wechatMode !== 'true') _scrollChatToBottom();
+                });
             }
             DOMElements.messageInput.addEventListener('focus', () => {
                 setTimeout(_scrollChatToBottom, 100);
@@ -41691,8 +41692,8 @@ window.addEventListener('load', function() {
 })();
 </script>
 
-<link rel="stylesheet" href="./wechat-mode.css?v=20261202-5">
+<link rel="stylesheet" href="./wechat-mode.css?v=20261202-2">
 <script src="./dictionary-spell-data.js?v=20261101-4"></script>
-<script src="./wechat-mode.js?v=20261202-5"></script>
+<script src="./wechat-mode.js?v=20261202-2"></script>
 <script src="./dictionary-spell.js?v=20261101-9"></script>
 </html>
