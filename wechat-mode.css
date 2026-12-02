@@ -34,7 +34,7 @@ html[data-wechat-mode="true"] body.wechat-mode {
     /* Keep the site's original theme outside the main conversation. */
     --wechat-composer-safe-bottom: env(safe-area-inset-bottom, 0px);
     --wechat-title-offset-y: -1.667px;
-    --wechat-title-weight: 550;
+    --wechat-title-weight: 600;
 }
 
 /* Keep the home-indicator inset while idle, but remove it as soon as the
