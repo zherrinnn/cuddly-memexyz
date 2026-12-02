@@ -9,6 +9,7 @@
     var runtimeObserver = null;
     var typingObserver = null;
     var runtimeFrame = 0;
+    var viewportFrame = 0;
     var savedPresentationSettings = null;
 
     var RUNTIME_OVERRIDES = [
@@ -51,8 +52,9 @@
         {
             selector: '.header-right > .user-info:first-child',
             properties: {
-                'display': 'grid',
-                'place-items': 'center',
+                'display': 'flex',
+                'align-items': 'center',
+                'justify-content': 'center',
                 'top': 'auto',
                 'bottom': '0',
                 'height': '38px',
@@ -98,9 +100,9 @@
         {
             selector: '#partner-name, .partner-name-line #partner-name',
             properties: {
-                'height': '28px',
-                'min-height': '28px',
-                'line-height': '28px',
+                'height': 'auto',
+                'min-height': '0',
+                'line-height': 'normal',
                 'margin': '0',
                 'padding': '0',
                 'overflow': 'visible',
@@ -124,10 +126,10 @@
             properties: {
                 'align-self': 'center',
                 'font-family': '-apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif',
-                'font-weight': '600',
+                'font-weight': '400',
                 'position': 'relative',
                 'z-index': '12',
-                'transform': 'translateY(0.5px)'
+                'transform': 'translateY(var(--wechat-title-offset-y))'
             }
         },
         {
@@ -598,6 +600,37 @@
         return 'off';
     }
 
+    function syncWechatViewport() {
+        var viewport = window.visualViewport;
+        var shell = document.getElementById('dc-layout');
+        if (!viewport || !shell) return;
+        if (!enabled) {
+            shell.style.removeProperty('--wechat-viewport-top');
+            shell.style.removeProperty('--wechat-viewport-height');
+            return;
+        }
+        if (viewport.scale !== 1) return;
+
+        var chat = document.getElementById('chat-container');
+        var previousHeight = chat ? chat.clientHeight : 0;
+        var stickToBottom = chat && chat.scrollHeight - chat.scrollTop - previousHeight < 120;
+
+        // Mobile Safari can pan the visual viewport as well as resize it.
+        shell.style.setProperty('--wechat-viewport-top', Math.max(0, viewport.offsetTop) + 'px');
+        shell.style.setProperty('--wechat-viewport-height', viewport.height + 'px');
+        if (stickToBottom && chat.clientHeight !== previousHeight) {
+            chat.scrollTo({ top: chat.scrollHeight, behavior: 'instant' });
+        }
+    }
+
+    function scheduleWechatViewport() {
+        if (!enabled || viewportFrame) return;
+        viewportFrame = window.requestAnimationFrame(function () {
+            viewportFrame = 0;
+            syncWechatViewport();
+        });
+    }
+
     function applyMode(value, options) {
         options = options || {};
         var nextTheme = normalizeMode(value);
@@ -615,6 +648,7 @@
         syncCustomCssIsolation(enabled);
         if (changed || options.forceRender) rerenderConversation();
         applyRuntimeOverrides();
+        syncWechatViewport();
         syncThemeColor();
         updateSettingsCard();
         if (options.persist !== false) storeMode(enabled ? theme : 'off');
@@ -781,6 +815,10 @@
         createWechatContinueButton();
         bindTypingHeader();
         applyMode(readStoredMode(), { persist: false, announce: false });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', scheduleWechatViewport);
+            window.visualViewport.addEventListener('scroll', scheduleWechatViewport);
+        }
 
         if (!runtimeObserver && document.body) {
             runtimeObserver = new MutationObserver(function (mutations) {

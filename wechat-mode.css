@@ -33,6 +33,7 @@ html[data-wechat-mode="true"][data-wechat-theme="night"] {
 html[data-wechat-mode="true"] body.wechat-mode {
     /* Keep the site's original theme outside the main conversation. */
     --wechat-composer-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --wechat-title-offset-y: -1.667px;
 }
 
 /* Keep the home-indicator inset while idle, but remove it as soon as the
@@ -79,10 +80,13 @@ html[data-wechat-mode="true"] body.wechat-mode #dc-sidebar {
 }
 
 html[data-wechat-mode="true"] body.wechat-mode #dc-layout {
+    position: fixed !important;
+    inset: var(--wechat-viewport-top, 0px) 0 auto !important;
     display: block !important;
     width: 100% !important;
     max-width: 920px !important;
     height: 100% !important;
+    height: var(--wechat-viewport-height, 100dvh) !important;
     margin: 0 auto !important;
     background: var(--wc-bg) !important;
     border-inline: 0.5px solid var(--wc-line) !important;
@@ -242,7 +246,7 @@ html[data-wechat-mode="true"] body.wechat-mode .partner-name-line #partner-name 
     border-radius: 0 !important;
     box-shadow: none !important;
     font-size: 17px !important;
-    font-weight: 600 !important;
+    font-weight: 400 !important;
     line-height: 58px !important;
     text-align: center !important;
     text-overflow: ellipsis !important;
@@ -621,10 +625,9 @@ html[data-wechat-mode="true"] body.wechat-mode .typing-dot {
 }
 
 html[data-wechat-mode="true"] body.wechat-mode #partner-name.wechat-partner-typing {
-    /* Keep the title scale stable while the status switches to “typing”.
-       Matches the supplied WeChat reference: 17px / semibold. */
+    /* Keep the same typography when the title switches to the typing status. */
     font-size: 17px !important;
-    font-weight: 600 !important;
+    font-weight: 400 !important;
 }
 
 /* WeChat composer. */
@@ -1045,8 +1048,9 @@ html[data-wechat-mode="true"] body.wechat-mode #dc-main .withdrawn-content {
     }
 
     html[data-wechat-mode="true"] body.wechat-mode .header-right > .user-info:first-child {
-        display: grid !important;
-        place-items: center !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
     }
 
     html[data-wechat-mode="true"] body.wechat-mode #partner-name,
@@ -1055,10 +1059,6 @@ html[data-wechat-mode="true"] body.wechat-mode #dc-main .withdrawn-content {
         height: 20px !important;
         min-height: 20px !important;
         line-height: 20px !important;
-    }
-
-    html[data-wechat-mode="true"] body.wechat-mode #partner-name {
-        transform: translateY(0.5px) !important;
     }
 
     html[data-wechat-mode="true"] body.wechat-mode .partner-name-line {
@@ -1184,12 +1184,12 @@ html[data-wechat-mode="true"] body.wechat-mode .header-left,
 html[data-wechat-mode="true"] body.wechat-mode .header-right > .user-info:first-child {
     top: auto !important;
     bottom: 0 !important;
-    display: grid !important;
-    place-items: center !important;
 }
 
 html[data-wechat-mode="true"] body.wechat-mode .header-left {
     left: -6px !important;
+    display: grid !important;
+    place-items: center !important;
 }
 
 html[data-wechat-mode="true"] body.wechat-mode .header-actions {
@@ -1215,9 +1215,9 @@ html[data-wechat-mode="true"] body.wechat-mode #dc-mobile-open-btn {
 
 html[data-wechat-mode="true"] body.wechat-mode #partner-name,
 html[data-wechat-mode="true"] body.wechat-mode .partner-name-line #partner-name {
-    height: 28px !important;
-    min-height: 28px !important;
-    line-height: 28px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    line-height: normal !important;
     overflow: visible !important;
     clip-path: none !important;
 }
@@ -1225,7 +1225,8 @@ html[data-wechat-mode="true"] body.wechat-mode .partner-name-line #partner-name 
 html[data-wechat-mode="true"] body.wechat-mode #partner-name {
     align-self: center !important;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif !important;
-    transform: translateY(0.5px) !important;
+    transform: translateY(var(--wechat-title-offset-y)) !important;
+    transition: color 0.18s ease !important;
 }
 
 html[data-wechat-mode="true"] body.wechat-mode .partner-name-line {
