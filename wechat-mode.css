@@ -34,6 +34,7 @@ html[data-wechat-mode="true"] body.wechat-mode {
     /* Keep the site's original theme outside the main conversation. */
     --wechat-composer-safe-bottom: env(safe-area-inset-bottom, 0px);
     --wechat-title-offset-y: -1.667px;
+    --wechat-title-weight: 500;
 }
 
 /* Keep the home-indicator inset while idle, but remove it as soon as the
@@ -81,12 +82,12 @@ html[data-wechat-mode="true"] body.wechat-mode #dc-sidebar {
 
 html[data-wechat-mode="true"] body.wechat-mode #dc-layout {
     position: fixed !important;
-    inset: var(--wechat-viewport-top, 0px) 0 auto !important;
+    inset: 0 0 auto !important;
     display: block !important;
     width: 100% !important;
     max-width: 920px !important;
     height: 100% !important;
-    height: var(--wechat-viewport-height, 100dvh) !important;
+    height: 100dvh !important;
     margin: 0 auto !important;
     background: var(--wc-bg) !important;
     border-inline: 0.5px solid var(--wc-line) !important;
@@ -246,7 +247,7 @@ html[data-wechat-mode="true"] body.wechat-mode .partner-name-line #partner-name 
     border-radius: 0 !important;
     box-shadow: none !important;
     font-size: 17px !important;
-    font-weight: 400 !important;
+    font-weight: var(--wechat-title-weight) !important;
     line-height: 58px !important;
     text-align: center !important;
     text-overflow: ellipsis !important;
@@ -627,7 +628,7 @@ html[data-wechat-mode="true"] body.wechat-mode .typing-dot {
 html[data-wechat-mode="true"] body.wechat-mode #partner-name.wechat-partner-typing {
     /* Keep the same typography when the title switches to the typing status. */
     font-size: 17px !important;
-    font-weight: 400 !important;
+    font-weight: var(--wechat-title-weight) !important;
 }
 
 /* WeChat composer. */

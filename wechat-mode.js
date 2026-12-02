@@ -10,6 +10,8 @@
     var typingObserver = null;
     var runtimeFrame = 0;
     var viewportFrame = 0;
+    var viewportResizeObserver = null;
+    var chatToKeepAtBottom = null;
     var savedPresentationSettings = null;
 
     var RUNTIME_OVERRIDES = [
@@ -126,7 +128,7 @@
             properties: {
                 'align-self': 'center',
                 'font-family': '-apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif',
-                'font-weight': '400',
+                'font-weight': 'var(--wechat-title-weight)',
                 'position': 'relative',
                 'z-index': '12',
                 'transform': 'translateY(var(--wechat-title-offset-y))'
@@ -605,22 +607,31 @@
         var shell = document.getElementById('dc-layout');
         if (!viewport || !shell) return;
         if (!enabled) {
-            shell.style.removeProperty('--wechat-viewport-top');
-            shell.style.removeProperty('--wechat-viewport-height');
+            shell.style.removeProperty('top');
+            shell.style.removeProperty('height');
+            chatToKeepAtBottom = null;
             return;
         }
         if (viewport.scale !== 1) return;
 
-        var chat = document.getElementById('chat-container');
-        var previousHeight = chat ? chat.clientHeight : 0;
-        var stickToBottom = chat && chat.scrollHeight - chat.scrollTop - previousHeight < 120;
+        var top = Math.max(0, viewport.offsetTop) + 'px';
+        var height = viewport.height + 'px';
+        var heightChanged = shell.style.height !== height;
+        if (heightChanged) {
+            var chat = document.getElementById('chat-container');
+            chatToKeepAtBottom = chat && chat.scrollHeight - chat.scrollTop - chat.clientHeight < 120 ? chat : null;
+        }
 
         // Mobile Safari can pan the visual viewport as well as resize it.
-        shell.style.setProperty('--wechat-viewport-top', Math.max(0, viewport.offsetTop) + 'px');
-        shell.style.setProperty('--wechat-viewport-height', viewport.height + 'px');
-        if (stickToBottom && chat.clientHeight !== previousHeight) {
-            chat.scrollTo({ top: chat.scrollHeight, behavior: 'instant' });
-        }
+        if (shell.style.top !== top) shell.style.setProperty('top', top, 'important');
+        if (heightChanged) shell.style.setProperty('height', height, 'important');
+        if (!viewportResizeObserver) keepChatAtBottom();
+    }
+
+    function keepChatAtBottom() {
+        var chat = chatToKeepAtBottom;
+        chatToKeepAtBottom = null;
+        if (chat) chat.scrollTo({ top: chat.scrollHeight, behavior: 'instant' });
     }
 
     function scheduleWechatViewport() {
@@ -814,11 +825,18 @@
         bindWechatHeaderEntries();
         createWechatContinueButton();
         bindTypingHeader();
-        applyMode(readStoredMode(), { persist: false, announce: false });
         if (window.visualViewport) {
+            var shell = document.getElementById('dc-layout');
+            if (shell && window.ResizeObserver) {
+                // Scroll after layout, so the viewport handler doesn't force
+                // another layout pass during each step of the keyboard animation.
+                viewportResizeObserver = new ResizeObserver(keepChatAtBottom);
+                viewportResizeObserver.observe(shell);
+            }
             window.visualViewport.addEventListener('resize', scheduleWechatViewport);
             window.visualViewport.addEventListener('scroll', scheduleWechatViewport);
         }
+        applyMode(readStoredMode(), { persist: false, announce: false });
 
         if (!runtimeObserver && document.body) {
             runtimeObserver = new MutationObserver(function (mutations) {
