@@ -75,10 +75,10 @@
                 'color': 'transparent',
                 'border': '0',
                 'background-color': 'transparent',
-                'background-image': 'url("./assets/back-clean.svg")',
+                'background-image': 'url("./assets/back-clean.svg?v=20261202-17")',
                 'background-repeat': 'no-repeat',
-                'background-size': '22px 22px',
-                'background-position': '50% calc(50% - 2.6px)',
+                'background-size': 'var(--wechat-back-size)',
+                'background-position': 'var(--wechat-back-position)',
                 'box-shadow': 'none',
                 'filter': 'none',
                 '-webkit-backdrop-filter': 'none',
@@ -87,7 +87,6 @@
             },
             nightProperties: {
                 'background-image': 'url("./assets/night-back.svg")',
-                'background-size': '12px 24px',
                 'filter': 'none'
             }
         },
@@ -148,13 +147,12 @@
                 'background-color': 'transparent',
                 'background-image': 'url("./assets/more-clean.svg")',
                 'background-repeat': 'no-repeat',
-                'background-size': '21px 21px',
-                'background-position': 'calc(50% + 0.5px) calc(50% - 2.14px)',
+                'background-size': 'var(--wechat-more-size)',
+                'background-position': 'var(--wechat-more-position)',
                 'transform': 'none'
             },
             nightProperties: {
                 'background-image': 'url("./assets/night-more.svg")',
-                'background-size': '24px 24px',
                 'filter': 'none'
             }
         },
@@ -272,8 +270,8 @@
                 'opacity': '1',
                 'background-image': 'url("./assets/sticker.svg")',
                 'background-repeat': 'no-repeat',
-                'background-size': '72px 72px',
-                'background-position': '-37.845px -17.665px'
+                'background-size': 'var(--wechat-sticker-size)',
+                'background-position': 'var(--wechat-sticker-position)'
             },
             nightProperties: {
                 'background-image': 'url("./assets/night-sticker.svg")',

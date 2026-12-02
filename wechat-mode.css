@@ -1202,9 +1202,11 @@ html[data-wechat-mode="true"] body.wechat-mode .header-actions {
 html[data-wechat-mode="true"] body.wechat-mode #dc-mobile-open-btn {
     margin: 0 !important;
     align-self: center !important;
-    background-size: 22px 22px !important;
-    background-position: 50% calc(50% - 2.6px) !important;
-    background-image: url("./assets/back-clean.svg") !important;
+    --wechat-back-size: 24px 24px;
+    --wechat-back-position: calc(50% - 1.17px) calc(50% - 2.93px);
+    background-size: var(--wechat-back-size) !important;
+    background-position: var(--wechat-back-position) !important;
+    background-image: url("./assets/back-clean.svg?v=20261202-17") !important;
     box-shadow: none !important;
     filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -1244,8 +1246,10 @@ html[data-wechat-mode="true"] body.wechat-mode #wechat-more-btn {
     height: 38px !important;
     min-height: 38px !important;
     margin: 0 !important;
-    background-size: 21px 21px !important;
-    background-position: calc(50% + 0.5px) calc(50% - 2.14px) !important;
+    --wechat-more-size: 24px 24px;
+    --wechat-more-position: calc(50% + 1px) calc(50% - 2.97px);
+    background-size: var(--wechat-more-size) !important;
+    background-position: var(--wechat-more-position) !important;
     background-image: url("./assets/more-clean.svg") !important;
     box-shadow: none !important;
     filter: none !important;
@@ -1306,9 +1310,11 @@ html[data-wechat-mode="true"] body.wechat-mode #chat-plus-btn {
 }
 
 html[data-wechat-mode="true"] body.wechat-mode #combo-btn {
+    --wechat-sticker-size: 74px 74px;
+    --wechat-sticker-position: -39.40px -18.71px;
     background-image: url("./assets/sticker.svg") !important;
-    background-size: 72px 72px !important;
-    background-position: -37.845px -17.665px !important;
+    background-size: var(--wechat-sticker-size) !important;
+    background-position: var(--wechat-sticker-position) !important;
 }
 
 html[data-wechat-mode="true"] body.wechat-mode #combo-btn.input-typing-hidden,
@@ -1512,13 +1518,13 @@ html[data-wechat-mode="true"][data-wechat-theme="night"] body.wechat-mode .partn
 
 html[data-wechat-mode="true"][data-wechat-theme="night"] body.wechat-mode #dc-mobile-open-btn {
     background-image: url("./assets/night-back.svg") !important;
-    background-size: 12px 24px !important;
+    --wechat-back-size: 12px 24px;
     filter: none !important;
 }
 
 html[data-wechat-mode="true"][data-wechat-theme="night"] body.wechat-mode #wechat-more-btn {
     background-image: url("./assets/night-more.svg") !important;
-    background-size: 24px 24px !important;
+    --wechat-more-size: 20px 20px;
     filter: none !important;
 }
 
@@ -1532,6 +1538,8 @@ html[data-wechat-mode="true"][data-wechat-theme="night"] body.wechat-mode #chat-
 
 html[data-wechat-mode="true"][data-wechat-theme="night"] body.wechat-mode #combo-btn {
     background-image: url("./assets/night-sticker.svg") !important;
+    --wechat-sticker-size: 70.5px 70.5px;
+    --wechat-sticker-position: -38.75px -18.95px;
     filter: none !important;
 }
 
