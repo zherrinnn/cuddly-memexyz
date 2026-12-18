@@ -560,7 +560,7 @@ html[data-wechat-mode="true"] body.wechat-mode .system-message {
 
 html[data-wechat-mode="true"] body.wechat-mode .wx-clean-time-capsule span {
     display: inline-block !important;
-    padding: 2px 7px 3px !important;
+    padding: 1px 5px !important;
     color: #7f7f7f !important;
     -webkit-text-fill-color: #7f7f7f !important;
     background: #f5f5f5 !important;
@@ -574,9 +574,9 @@ html[data-wechat-mode="true"] body.wechat-mode .wx-clean-time-capsule span {
     border-radius: 4px !important;
     box-shadow: none !important;
     text-shadow: none !important;
-    font-size: 12px !important;
+    font-size: 14px !important;
     font-weight: 400 !important;
-    line-height: 1.35 !important;
+    line-height: 1.2 !important;
 }
 
 /* Quotes and message-side actions. */
@@ -1531,7 +1531,6 @@ html[data-wechat-mode="true"][data-wechat-theme="night"] body.wechat-mode #wecha
 
 html[data-wechat-mode="true"][data-wechat-theme="night"] body.wechat-mode #chat-plus-btn {
     background-image: url("./assets/night-plus.svg") !important;
-    background-position: 50% calc(50% - 2.46px) !important;
     /* The night glyph has 2px less transparent padding on its inner edge.
        Offset it outward so its visible gap to the emoji matches daylight. */
     transform: translateX(-3.5px) !important;
@@ -1547,9 +1546,7 @@ html[data-wechat-mode="true"][data-wechat-theme="night"] body.wechat-mode #combo
 
 html[data-wechat-mode="true"][data-wechat-theme="night"] body.wechat-mode #wechat-continue-btn {
     background-image: url("./assets/night-send.svg") !important;
-    /* Night artwork has different internal whitespace; lower it one more
-       CSS pixel so the visible plus aligns with the daylight control. */
-    background-position: 50% calc(50% + 2.2px) !important;
+    background-position: 50% calc(50% - 0.13px) !important;
     filter: none !important;
 }
 

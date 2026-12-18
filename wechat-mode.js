@@ -259,7 +259,6 @@
             },
             nightProperties: {
                 'background-image': 'url("./assets/night-plus.svg")',
-                'background-position': '50% calc(50% - 2.46px)',
                 'filter': 'none'
             }
         },
@@ -291,7 +290,7 @@
             },
             nightProperties: {
                 'background-image': 'url("./assets/night-send.svg")',
-                'background-position': '50% calc(50% + 2.2px)',
+                'background-position': '50% calc(50% - 0.13px)',
                 'filter': 'none'
             }
         },
