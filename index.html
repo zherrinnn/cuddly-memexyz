@@ -13690,6 +13690,16 @@ html[data-theme="dark"] .wx-clean-time-capsule span {
                         <div style="font-size:11px;color:var(--text-secondary);margin-top:7px;">对方每次回复后额外发送表情包的概率</div>
                     </div>
 
+                    <p class="cs-group-label" style="margin-top:14px;">学我说话</p>
+                    <div class="cs-card" style="padding:14px;">
+                        <div class="font-size-control">
+                            <span class="font-size-label">概率:</span>
+                            <input type="range" min="0" max="30" step="1" value="10" class="font-size-slider" id="mimic-reply-chance-slider">
+                            <span class="font-size-value" id="mimic-reply-chance-value">10%</span>
+                        </div>
+                        <div style="font-size:11px;color:var(--text-secondary);margin-top:7px;">对方回复时，有一定概率从最近 50 条聊天中抽取你发过的文字，原样发一次；设为 0% 可关闭。</div>
+                    </div>
+
                     <p class="cs-group-label" style="margin-top:4px;">通话功能</p>
                     <div class="cs-card">
                         <div class="setting-pill-row" id="call-feature-toggle-row">
@@ -16808,7 +16818,8 @@ autoSendInterval: 5,
         compactHeaderGlassBlur: 18,
         composerMode: 'line',
         emojiMixEnabled: true,
-        stickerSendChance: 0.2
+        stickerSendChance: 0.2,
+        mimicReplyChance: 0.1
             };
         }
 
@@ -18033,6 +18044,7 @@ dateDivider.className = 'wx-clean-time-capsule';
 
     let actionsHTML = '';
     if (settings.replyEnabled) actionsHTML += `<button class="meta-action-btn reply-btn" title="回复"><i class="fas fa-reply"></i></button>`;
+    if (msg.sender === 'user' && typeof msg.text === 'string' && msg.text.trim()) actionsHTML += `<button class="meta-action-btn edit-message-btn" title="编辑"><i class="fas fa-pen"></i></button>`;
     const starIcon = msg.favorited ? 'fas fa-star' : 'far fa-star';
     actionsHTML += `<button class="meta-action-btn favorite-action-btn ${msg.favorited ? 'favorited' : ''}" title="${msg.favorited ? '取消收藏' : '收藏'}"><i class="${starIcon}"></i></button>`;
     actionsHTML += `<button class="meta-action-btn delete-btn" title="删除"><i class="fas fa-trash-alt"></i></button>`;
@@ -18634,9 +18646,17 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
             const replyCountMax = Math.max(replyCountMin, Math.min(5, Number(settings.replyCountMax) || 3));
             const replyCount = replyCountMin + Math.floor(Math.random() * (replyCountMax - replyCountMin + 1));
             // 梦角自由造句：命中时从内置语料截词、换词或改写语气后回复。
-            const freeSentence = typeof window.pickFreeSentence === 'function'
+            const mimicChance = Number.isFinite(Number(settings.mimicReplyChance))
+                ? Math.max(0, Math.min(0.3, Number(settings.mimicReplyChance))) : 0.1;
+            const mimicCandidates = messages.slice(-50).filter(message =>
+                message.sender === 'user' && (message.type === 'normal' || !message.type) &&
+                !message.image && !message.withdrawn && typeof message.text === 'string' && message.text.trim()
+            );
+            const mimicText = mimicCandidates.length && Math.random() < mimicChance
+                ? mimicCandidates[Math.floor(Math.random() * mimicCandidates.length)].text : null;
+            const freeSentence = mimicText || (typeof window.pickFreeSentence === 'function'
                 ? window.pickFreeSentence()
-                : null;
+                : null);
             if (freeSentence) {
                 showTypingIndicator();
                 const freeSentenceDelay = delayAlreadyWaited === true ? 0 :
@@ -30643,6 +30663,23 @@ function initChatActionListeners() {
                 const message = messages.find(m => m.id === messageId);
                 if (!message) return;
 
+                if (target.classList.contains('edit-message-btn')) {
+                    if (message.sender !== 'user' || typeof message.text !== 'string' || !message.text.trim()) return;
+                    const newText = prompt('编辑已发送的消息', message.text);
+                    if (newText === null || newText === message.text) return;
+                    if (!newText.trim()) {
+                        showNotification('消息内容不能为空', 'info');
+                        return;
+                    }
+                    const savedScrollTop = DOMElements.chatContainer.scrollTop;
+                    message.text = newText;
+                    throttledSaveData();
+                    renderMessages(true);
+                    requestAnimationFrame(() => { DOMElements.chatContainer.scrollTop = savedScrollTop; });
+                    showNotification('消息已更新', 'success');
+                    return;
+                }
+
 if (target.classList.contains('delete-btn')) {
     if (confirm('确定要删除这条消息吗？')) {
         const index = messages.findIndex(m => m.id === messageId);
@@ -37777,6 +37814,22 @@ window.addEventListener('load', function() {
             });
         }
 
+        var mimicSlider = document.getElementById('mimic-reply-chance-slider');
+        var mimicValue = document.getElementById('mimic-reply-chance-value');
+        if (mimicSlider) {
+            var mimicChance = Number(settings.mimicReplyChance);
+            mimicSlider.value = String(Math.round((Number.isFinite(mimicChance) ? Math.max(0, Math.min(0.3, mimicChance)) : 0.1) * 100));
+            if (mimicValue) mimicValue.textContent = mimicSlider.value + '%';
+            if (!mimicSlider.dataset.bound) {
+                mimicSlider.dataset.bound = '1';
+                mimicSlider.addEventListener('input', function () {
+                    settings.mimicReplyChance = Number(mimicSlider.value) / 100;
+                    if (mimicValue) mimicValue.textContent = mimicSlider.value + '%';
+                    if (typeof throttledSaveData === 'function') throttledSaveData();
+                });
+            }
+        }
+
         var avatarButton = document.getElementById('change-my-avatar-cs');
         if (avatarButton && !avatarButton.dataset.bound) {
             avatarButton.dataset.bound = '1';
@@ -41725,8 +41778,8 @@ window.addEventListener('load', function() {
 })();
 </script>
 
-<link rel="stylesheet" href="./wechat-mode.css?v=20261202-19">
+<link rel="stylesheet" href="./wechat-mode.css?v=20261218-20">
 <script src="./dictionary-spell-data.js?v=20261101-4"></script>
-<script src="./wechat-mode.js?v=20261202-17"></script>
+<script src="./wechat-mode.js?v=20261218-20"></script>
 <script src="./dictionary-spell.js?v=20261101-9"></script>
 </html>
