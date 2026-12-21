@@ -21,8 +21,12 @@
 .nb-profile-edit { border: 1px solid #cfd9de; border-radius: 999px; background: #fff; color: var(--nb-ink); padding: 8px 16px; font-weight: 700 !important; }
 .nb-name { margin-top: 10px; font-size: 20px; font-weight: 750; overflow-wrap: anywhere; }
 .nb-handle, .nb-post-meta, .nb-date { color: var(--nb-muted); font-size: 14px; }
-.nb-bio { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; }
-.nb-card-info { margin-top: 12px; color: var(--nb-muted); font-size: 12px; line-height: 1.5; }
+.nb-bio { display: block; width: 100%; margin-top: 12px; padding: 0; border: 0; background: transparent; color: var(--nb-ink); text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px !important; }
+.nb-profile-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; }
+.nb-meta-item { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: var(--nb-muted); font-size: 14px !important; text-align: left; }
+.nb-meta-item svg { width: 17px; height: 17px; flex: 0 0 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nb-meta-item.nb-work { border: 1px dashed #aeb3b7; border-radius: 999px; padding: 2px 10px; }
+.nb-handle-button { font-size: 14px !important; }
 .nb-tabs { display: flex; border-bottom: 1px solid #eff3f4; padding: 0 16px; }
 .nb-tab { font-weight: 700; min-width: 88px; text-align: center; padding: 14px 12px; position: relative; }
 .nb-tab::after { content: ''; position: absolute; bottom: 0; left: 8px; right: 8px; height: 4px; border-radius: 4px; background: var(--nb-blue); }

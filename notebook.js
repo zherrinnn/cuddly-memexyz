@@ -140,7 +140,7 @@
     function postHtml(post, detail) {
         var isMe = post.sender !== 'partner';
         return '<article class="nb-post"><div class="nb-avatar">' + avatar(isMe) + '</div><div class="nb-post-body">' +
-            '<div class="nb-post-head"><span class="nb-post-name">' + escapeText(isMe ? (profile.name || myName()) : partnerName()) + '</span><span class="nb-post-meta">' + escapeText(isMe ? (profile.handle || '@me') : '@ta') + ' · ' + escapeText(post.sourceMoodDate || time(post.createdAt)) + '</span></div>' +
+            '<div class="nb-post-head"><span class="nb-post-name">' + escapeText(isMe ? (profile.name || myName()) : partnerName()) + '</span>' + (isMe ? '<span class="nb-post-meta">' + escapeText(profile.handle || '@me') + '</span>' : '<button type="button" class="nb-action nb-handle-button" data-action="edit-partner-handle">' + escapeText(profile.partnerHandle || '@ta') + '</button>') + '<span class="nb-post-meta"> · ' + escapeText(post.sourceMoodDate || time(post.createdAt)) + '</span></div>' +
             (post.text ? '<div class="nb-post-text">' + escapeText(post.text) + '</div>' : '') + stickerHtml(post.image) + '<div class="nb-post-actions">' +
             (detail ? '' : '<button class="nb-action" data-action="open-post" data-id="' + escapeText(post.id) + '">◯ 评论 ' + post.comments.length + '</button>') +
             (isMe ? '<button class="nb-action" data-action="delete-post" data-id="' + escapeText(post.id) + '">删除</button>' : '') + '</div></div></article>';
@@ -150,7 +150,9 @@
         screen.querySelector('.nb-name').textContent = profile.name || myName();
         screen.querySelector('.nb-handle').textContent = profile.handle || '@me';
         screen.querySelector('.nb-bio').textContent = profile.bio || '记录生活里的点点滴滴';
-        screen.querySelector('.nb-card-info').textContent = '对方发帖：可用字卡 ' + replyPool().length + ' 条 · 每次抽 1～5 条，随机加入 1 个心情';
+        screen.querySelector('.nb-location-text').textContent = profile.location || '追星号热恋中';
+        screen.querySelector('.nb-joined-text').textContent = profile.joined || '2025年2月 加入';
+        screen.querySelector('.nb-work-text').textContent = profile.work || '工作经历';
         screen.querySelector('.nb-profile-avatar').innerHTML = avatar(true);
         screen.querySelector('.nb-banner').style.backgroundImage = profile.cover ? 'url("' + String(profile.cover).replace(/["\\\n\r]/g, '') + '")' : '';
         screen.querySelector('.nb-feed').innerHTML = posts.length ? posts.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).map(function (post) { return postHtml(post, false); }).join('') : '<div class="nb-empty">还没有帖子<br>点右下角的 + 写下第一条记录</div>';
@@ -185,7 +187,7 @@
         screen.id = 'notebook-screen';
         screen.setAttribute('aria-label', '记事本');
         screen.innerHTML = '<div class="nb-scroll"><div class="nb-banner"><button type="button" class="nb-back" data-action="close" aria-label="返回">‹</button><button type="button" class="nb-cover-edit" data-action="cover" aria-label="更换封面">✎</button><input id="nb-cover-file" type="file" accept="image/*" hidden></div>' +
-            '<div class="nb-profile"><div class="nb-profile-top"><div class="nb-avatar nb-profile-avatar"></div><button class="nb-profile-edit" data-action="edit-profile">编辑个人资料</button></div><div class="nb-name"></div><div class="nb-handle"></div><div class="nb-bio"></div><div class="nb-card-info"></div></div><div class="nb-tabs"><div class="nb-tab">帖子</div></div><div class="nb-feed"></div></div>' +
+            '<div class="nb-profile"><div class="nb-profile-top"><div class="nb-avatar nb-profile-avatar"></div><button class="nb-profile-edit" data-action="edit-profile">编辑个人资料</button></div><div class="nb-name"></div><div class="nb-handle"></div><button type="button" class="nb-bio" data-action="edit-bio" aria-label="修改简介"></button><div class="nb-profile-meta"><button type="button" class="nb-meta-item" data-action="edit-location" aria-label="修改地点"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg><span class="nb-location-text"></span></button><button type="button" class="nb-meta-item" data-action="edit-joined" aria-label="修改加入日期"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 9h18"/></svg><span class="nb-joined-text"></span><span aria-hidden="true">›</span></button><button type="button" class="nb-meta-item nb-work" data-action="edit-work" aria-label="修改工作经历"><span aria-hidden="true">＋</span><span class="nb-work-text"></span></button></div></div><div class="nb-tabs"><div class="nb-tab">帖子</div></div><div class="nb-feed"></div></div>' +
             '<button type="button" class="nb-compose-fab" data-action="compose" aria-label="发布帖子">＋</button>' +
             '<div class="nb-sheet" id="nb-compose" hidden><div class="nb-sheet-header"><button type="button" data-action="close-sheet" aria-label="返回">‹</button><span>发布帖子</span></div><form class="nb-form" id="nb-post-form"><textarea name="text" maxlength="5000" placeholder="有什么想记录的？"></textarea><div id="nb-post-sticker-preview" class="nb-sticker-preview"></div><button type="button" class="nb-sticker-button" data-action="pick-post-sticker" aria-label="选择表情包">☺ 表情包</button><button class="nb-primary" type="submit">发布</button></form></div>' +
             '<div class="nb-sheet" id="nb-detail" hidden><div class="nb-sheet-header"><button type="button" data-action="close-detail" aria-label="返回">‹</button><span>帖子与评论</span></div><div class="nb-sheet-content" id="nb-detail-content"></div><div id="nb-comment-sticker-preview" class="nb-sticker-preview"></div><form class="nb-comment-form" id="nb-comment-form"><input name="text" maxlength="2000" placeholder="写下你的回复"><button type="button" class="nb-sticker-button" data-action="pick-comment-sticker" aria-label="选择表情包">☺</button><button class="nb-primary" type="submit">回复</button></form></div>' +
@@ -201,6 +203,25 @@
             if (action === 'close-detail') { activePost = null; commentSticker = null; updateStickerPreview(); screen.querySelector('#nb-detail').hidden = true; return; }
             if (action === 'close-sticker-picker') { screen.querySelector('#nb-sticker-picker').hidden = true; return; }
             if (!loaded || currentSession() !== storageSession) return;
+            if (action === 'edit-bio' || action === 'edit-location' || action === 'edit-joined' || action === 'edit-work') {
+                var field = action === 'edit-bio' ? 'bio' : action === 'edit-location' ? 'location' : action === 'edit-joined' ? 'joined' : 'work';
+                var fallback = field === 'bio' ? '' : field === 'location' ? '追星号热恋中' : field === 'joined' ? '2025年2月 加入' : '';
+                var label = field === 'bio' ? '修改简介' : field === 'location' ? '修改地点' : field === 'joined' ? '修改加入日期' : '修改工作经历';
+                var value = prompt(label, profile[field] || fallback);
+                if (value === null) return;
+                profile[field] = value.trim();
+                persist('notebookProfile', profile).then(render).catch(function () {});
+                return;
+            }
+            if (action === 'edit-partner-handle') {
+                var handle = prompt('修改对方用户名', profile.partnerHandle || '@ta');
+                if (handle === null) return;
+                handle = handle.trim();
+                if (!handle) { notify('用户名不能为空', 'error'); return; }
+                profile.partnerHandle = handle.charAt(0) === '@' ? handle : '@' + handle;
+                persist('notebookProfile', profile).then(render).catch(function () {});
+                return;
+            }
             if (action === 'pick-post-sticker' || action === 'pick-comment-sticker') { openStickerPicker(action === 'pick-post-sticker' ? 'post' : 'comment'); return; }
             if (action === 'choose-sticker') {
                 var picked = pickerStickers[Number(button.dataset.index)];
