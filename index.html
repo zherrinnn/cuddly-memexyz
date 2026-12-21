@@ -15750,6 +15750,12 @@ async function importAllData(file) {
                 localStorageNeedles: ['groupChatSettings']
             },
             {
+                id: 'notebook',
+                label: '记事本 / 帖子 / 评论',
+                indexedDBNeedles: ['notebookPosts', 'notebookProfile'],
+                localStorageNeedles: []
+            },
+            {
                 id: 'replies',
                 label: '回复 / 拍一拍 / 氛围',
                 indexedDBNeedles: ['customReplies', 'customPokes', 'customStatuses', 'customMottos', 'customIntros', 'customEmojis', 'customReplyGroups', 'customPokeGroups', 'customStatusGroups'],
@@ -19762,9 +19768,15 @@ function checkPartnerDailyMood() {
         moodData[dateStr].partner = randomMood.key;
         try {
             const cReplies = (typeof customReplies !== 'undefined') ? customReplies : (window._customReplies || []);
-            const sourcePool = [...cReplies];
+            let disabled = new Set();
+            try { disabled = new Set(JSON.parse(localStorage.getItem('disabledReplyItems') || '[]')); } catch(e) {}
+            const disabledGroups = new Set();
+            (window.customReplyGroups || []).forEach(group => {
+                if (group.disabled && Array.isArray(group.items)) group.items.forEach(item => disabledGroups.add(item));
+            });
+            const sourcePool = cReplies.filter(item => typeof item === 'string' && item.trim() && !disabled.has(item) && !disabledGroups.has(item));
             if (sourcePool.length > 0) {
-                const count = Math.floor(Math.random() * 3) + 1;
+                const count = Math.floor(Math.random() * 5) + 1;
                 const chosen = [];
                 const shuffled = [...sourcePool].sort(() => Math.random() - 0.5);
                 for (let i = 0; i < Math.min(count, shuffled.length); i++) {
@@ -19779,6 +19791,7 @@ function checkPartnerDailyMood() {
 function saveMoodData() {
     localforage.setItem(getStorageKey('moodCalendar'), moodData);
     window.moodData = moodData;
+    window.dispatchEvent(new Event('mood-data-updated'));
     var moodModal = document.getElementById('mood-modal');
     if (moodModal && !moodModal.classList.contains('hidden') && moodModal.style.display !== 'none') {
         renderMoodCalendar();
@@ -19886,11 +19899,7 @@ function renderMoodCalendar() {
 
         dayDiv.addEventListener('click', () => {
             const dayEntry = moodData[dateStr];
-            if (dayEntry && (dayEntry.user || dayEntry.partner || dayEntry.note || dayEntry.partnerNote || dayEntry.myWeather || dayEntry.partnerWeather)) {
-                showDayDetails(dateStr, dayEntry);
-            } else {
-                openMoodSelector(dateStr, 'me');
-            }
+            openMoodSelector(dateStr, 'me');
         });
 
         grid.appendChild(dayDiv);
@@ -20406,6 +20415,7 @@ function switchMoodEditTarget(target) {
     }
     currentMoodSelection = currentKey;
     document.getElementById('mood-note-input').value = noteVal;
+    document.getElementById('mood-weather-input').value = target === 'me' ? ((existing && existing.myWeather) || '') : ((existing && existing.partnerWeather) || '');
     renderMoodOptionsGrid(currentKey);
     switchMoodPage(0); 
 }
@@ -35761,6 +35771,7 @@ window.addEventListener('load', function() {
                 '<div class="menu-section-label">互动</div>' +
                 '<div class="menu-action-grid">' +
                     makeAction('mood-function', 'fa-calendar-day', '心晴手账') +
+                    makeAction('notebook-function', 'fa-feather-alt', '记事本') +
                     makeAction('envelope-function', 'fa-envelope', '信封投递') +
                     makeAction('fortune-lenormand-function', 'fa-star-and-crescent', '塔罗') +
                     makeAction('anniversary-function', 'fa-heart', '重要日') +
@@ -41877,9 +41888,14 @@ window.addEventListener('load', function() {
     }
     #mood-note-input, #mood-weather-input { background: #f7f7f7 !important; }
     #detail-text, #detail-partner-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #btn-view-stats, #btn-view-trash, #mood-modal .modal-buttons #mood-export-btn,
+    #mood-modal .modal-buttons #mood-import-btn, #mood-page-prev, #mood-page-next,
+    #mood-page-indicator, #view-mood-detail-btn { display: none !important; }
 </style>
 <link rel="stylesheet" href="./wechat-mode.css?v=20261218-22">
+<link rel="stylesheet" href="./notebook.css?v=3">
 <script src="./dictionary-spell-data.js?v=20261101-4"></script>
 <script src="./wechat-mode.js?v=20261218-21"></script>
+<script src="./notebook.js?v=4"></script>
 <script src="./dictionary-spell.js?v=20261101-9"></script>
 </html>

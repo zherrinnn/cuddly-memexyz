@@ -1,0 +1,64 @@
+#notebook-screen {
+    --nb-blue: #1d9bf0;
+    --nb-ink: #0f1419;
+    --nb-muted: #536471;
+    position: fixed; inset: 0; z-index: 30000; display: none;
+    background: #fff; color: var(--nb-ink); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+}
+#notebook-screen.open { display: flex; flex-direction: column; }
+#notebook-screen *, #notebook-screen *::before, #notebook-screen *::after { box-sizing: border-box; }
+#notebook-screen button { font: inherit; cursor: pointer; }
+.nb-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+.nb-banner { height: 150px; background: #cfd9de center/cover no-repeat; position: relative; }
+.nb-back, .nb-cover-edit { position: absolute; top: max(14px, env(safe-area-inset-top)); width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(15,20,25,.65); color: white; display: grid; place-items: center; }
+.nb-back { left: 14px; font-size: 25px !important; }
+.nb-cover-edit { right: 14px; }
+.nb-profile { padding: 0 16px 14px; }
+.nb-profile-top { display: flex; justify-content: space-between; align-items: flex-end; margin-top: -34px; position: relative; }
+.nb-avatar { width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: #e8eef2; color: #536471; font-size: 20px; }
+.nb-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.nb-profile-top .nb-avatar { width: 82px !important; min-width: 82px !important; max-width: 82px !important; height: 82px !important; min-height: 82px !important; max-height: 82px !important; flex: 0 0 82px !important; aspect-ratio: 1; border: 4px solid #fff; border-radius: 50% !important; font-size: 30px; }
+.nb-profile-edit { border: 1px solid #cfd9de; border-radius: 999px; background: #fff; color: var(--nb-ink); padding: 8px 16px; font-weight: 700 !important; }
+.nb-name { margin-top: 10px; font-size: 20px; font-weight: 750; overflow-wrap: anywhere; }
+.nb-handle, .nb-post-meta, .nb-date { color: var(--nb-muted); font-size: 14px; }
+.nb-bio { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; }
+.nb-card-info { margin-top: 12px; color: var(--nb-muted); font-size: 12px; line-height: 1.5; }
+.nb-tabs { display: flex; border-bottom: 1px solid #eff3f4; padding: 0 16px; }
+.nb-tab { font-weight: 700; min-width: 88px; text-align: center; padding: 14px 12px; position: relative; }
+.nb-tab::after { content: ''; position: absolute; bottom: 0; left: 8px; right: 8px; height: 4px; border-radius: 4px; background: var(--nb-blue); }
+.nb-post { display: flex; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #eff3f4; }
+.nb-post-body { flex: 1; min-width: 0; }
+.nb-post-head { display: flex; gap: 5px; align-items: baseline; flex-wrap: wrap; font-size: 15px; }
+.nb-post-name { font-weight: 700; }
+.nb-post-text, .nb-comment-text { margin: 5px 0 10px; font-size: 15px; line-height: 1.48; white-space: pre-wrap; overflow-wrap: anywhere; }
+.nb-post-actions { display: flex; gap: 22px; }
+.nb-action { border: 0; background: transparent; color: var(--nb-muted); padding: 3px 0; font-size: 13px !important; }
+.nb-action:hover { color: var(--nb-blue); }
+.nb-empty { padding: 50px 26px; text-align: center; color: var(--nb-muted); font-size: 14px; line-height: 1.7; }
+.nb-compose-fab { position: absolute; right: 22px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 54px; height: 54px; border: 0; border-radius: 50%; background: var(--nb-blue); color: #fff; font-size: 32px !important; line-height: 1; box-shadow: 0 4px 12px #0003; }
+.nb-sheet { position: absolute; inset: 0; z-index: 3; background: #fff; display: flex; flex-direction: column; }
+.nb-sheet[hidden] { display: none; }
+.nb-sheet-header { display: flex; align-items: center; gap: 14px; padding: max(12px, env(safe-area-inset-top)) 16px 12px; border-bottom: 1px solid #eff3f4; font-weight: 700; }
+.nb-sheet-header button { border: 0; background: transparent; color: var(--nb-ink); font-size: 23px; }
+.nb-sheet-content { flex: 1; overflow-y: auto; }
+.nb-form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.nb-form textarea, .nb-form input { font: inherit; color: var(--nb-ink); background: #fff; border: 1px solid #cfd9de; border-radius: 12px; padding: 12px; width: 100%; }
+.nb-form textarea { resize: vertical; min-height: 100px; line-height: 1.5; }
+.nb-primary { align-self: flex-end; border: 0; border-radius: 999px; padding: 9px 22px; background: var(--nb-blue); color: #fff; font-weight: 700 !important; }
+.nb-primary:disabled { opacity: .55; }
+.nb-comment { display: flex; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #eff3f4; }
+.nb-comment .nb-avatar { width: 38px; height: 38px; flex-basis: 38px; }
+.nb-comment-form { flex: 0 0 auto; border-top: 1px solid #eff3f4; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; background: #fff; }
+.nb-comment-form input { flex: 1; min-width: 0; border: 1px solid #cfd9de; border-radius: 999px; padding: 10px 14px; font: inherit; color: var(--nb-ink); background: #fff; }
+.nb-sticker-button { flex: 0 0 auto; border: 0; background: transparent; color: var(--nb-blue); font-size: 22px !important; padding: 4px 8px; }
+.nb-sticker { display: block; width: auto; max-width: min(145px, 100%); max-height: 145px; margin: 8px 0; object-fit: contain; border-radius: 8px; }
+.nb-sticker-preview { display: flex; align-items: center; gap: 8px; padding: 0 16px 6px; }
+.nb-sticker-preview:empty { display: none; }
+.nb-sticker-preview img { width: 58px; height: 58px; object-fit: contain; }
+.nb-sticker-preview button { border: 0; background: transparent; color: var(--nb-muted); }
+.nb-sticker-picker { position: absolute; inset: 0; z-index: 8; background: #fff; display: flex; flex-direction: column; }
+.nb-sticker-picker[hidden] { display: none; }
+.nb-sticker-grid { padding: 16px; overflow-y: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-content: start; }
+.nb-sticker-grid button { border: 1px solid #eff3f4; border-radius: 10px; background: #f7f9fa; aspect-ratio: 1; padding: 5px; }
+.nb-sticker-grid img { width: 100%; height: 100%; object-fit: contain; }
+#notebook-screen button:focus-visible, #notebook-screen input:focus-visible, #notebook-screen textarea:focus-visible { outline: 2px solid #1d9bf0; outline-offset: 2px; }

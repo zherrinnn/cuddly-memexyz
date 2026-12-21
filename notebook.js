@@ -1,0 +1,258 @@
+(function () {
+    'use strict';
+
+    var screen, posts = [], profile = {}, storageSession = null, activePost = null, replyTimer = null;
+    var writeChain = Promise.resolve();
+    var loaded = false;
+    var postSticker = null, commentSticker = null, stickerTarget = null, pickerStickers = [];
+
+    function escapeText(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
+        });
+    }
+    function id() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+    function time(value) {
+        var date = new Date(value);
+        return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('zh-CN', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+    function currentSession() { return typeof SESSION_ID !== 'undefined' ? SESSION_ID : null; }
+    function key(session, name) { return APP_PREFIX + session + '_' + name; }
+    function notify(message, kind) { if (typeof showNotification === 'function') showNotification(message, kind || 'info'); }
+    function myName() { return (typeof settings !== 'undefined' && settings.myName) || '我'; }
+    function partnerName() { return (typeof settings !== 'undefined' && settings.partnerName) || '对方'; }
+    function avatar(isMe) {
+        var node = document.querySelector(isMe ? '#my-avatar img' : '#partner-avatar img');
+        return node && node.src ? '<img src="' + escapeText(node.src) + '" alt="">' : '<span aria-hidden="true">' + escapeText((isMe ? myName() : partnerName()).charAt(0)) + '</span>';
+    }
+    function persist(name, data) {
+        var session = storageSession;
+        var snapshot = JSON.parse(JSON.stringify(data));
+        var operation = writeChain.catch(function () {}).then(function () { return localforage.setItem(key(session, name), snapshot); });
+        writeChain = operation.catch(function (error) { console.error('[notebook] 保存失败', error); notify('记事本保存失败，请检查存储空间', 'error'); });
+        return operation;
+    }
+    function replyPool() {
+        var disabled = new Set();
+        try { disabled = new Set(JSON.parse(localStorage.getItem('disabledReplyItems') || '[]')); } catch (error) {}
+        var disabledGroups = new Set();
+        (window.customReplyGroups || []).forEach(function (group) {
+            if (group.disabled && Array.isArray(group.items)) group.items.forEach(function (item) { disabledGroups.add(item); });
+        });
+        return (typeof customReplies !== 'undefined' && Array.isArray(customReplies) ? customReplies : [])
+            .filter(function (item) { return typeof item === 'string' && item.trim() && !disabled.has(item) && !disabledGroups.has(item); });
+    }
+    function stickers(isPartner) {
+        var partner = typeof stickerLibrary !== 'undefined' && Array.isArray(stickerLibrary) ? stickerLibrary : [];
+        var mine = typeof myStickerLibrary !== 'undefined' && Array.isArray(myStickerLibrary) ? myStickerLibrary : [];
+        var disabled = new Set();
+        try { disabled = new Set(JSON.parse(localStorage.getItem('disabledStickerItems') || '[]')); } catch (error) {}
+        return (isPartner ? partner : mine.concat(partner)).filter(function (src) {
+            return typeof src === 'string' && /^(data:image\/|https?:\/\/|blob:)/i.test(src) && (!isPartner || !disabled.has(src));
+        });
+    }
+    function stickerHtml(src) {
+        return typeof src === 'string' && /^(data:image\/|https?:\/\/|blob:)/i.test(src)
+            ? '<img class="nb-sticker" src="' + escapeText(src) + '" alt="表情包">' : '';
+    }
+    function syncPartnerPosts() {
+        if (!loaded || currentSession() !== storageSession || typeof moodData === 'undefined') return;
+        var changed = false;
+        Object.keys(moodData || {}).forEach(function (date) {
+            var day = moodData[date];
+            if (!day || (!day.partner && !day.partnerNote)) return;
+            var mood = typeof getAllMoodOptions === 'function' ? getAllMoodOptions().find(function (item) { return item.key === day.partner; }) : null;
+            var existing = posts.find(function (post) { return post.sourceMoodDate === date; });
+            if (existing && (existing.moodFormatted || !mood)) return;
+            var content = existing ? existing.text : (day.partnerNote || '');
+            if (mood) {
+                if (String(content).trim() === (mood.kaomoji + ' ' + mood.label).trim()) content = '';
+                var parts = String(content || '').split(/[\u3000\n]+/).map(function (part) { return part.trim(); }).filter(Boolean);
+                parts.splice(Math.floor(Math.random() * (parts.length + 1)), 0, mood.label);
+                content = parts.join('，');
+            }
+            if (!content) return;
+            if (existing) {
+                existing.text = content;
+                existing.moodFormatted = true;
+                changed = true;
+                return;
+            }
+            var created = new Date(date + 'T12:00:00').getTime();
+            if (!Number.isFinite(created)) return;
+            posts.push({ id: id(), sender: 'partner', sourceMoodDate: date, text: content, moodFormatted: !!mood, createdAt: created, comments: [] });
+            changed = true;
+        });
+        if (changed) persist('notebookPosts', posts).then(render).catch(function () {});
+    }
+    function openStickerPicker(target) {
+        stickerTarget = target;
+        pickerStickers = stickers(false);
+        var picker = screen.querySelector('#nb-sticker-picker');
+        var grid = picker.querySelector('.nb-sticker-grid');
+        grid.innerHTML = pickerStickers.length ? pickerStickers.map(function (src, index) {
+            return '<button type="button" data-action="choose-sticker" data-index="' + index + '" aria-label="选择表情包 ' + (index + 1) + '"><img src="' + escapeText(src) + '" alt=""></button>';
+        }).join('') : '<div class="nb-empty">表情库是空的，请先在聊天中添加表情包</div>';
+        picker.hidden = false;
+    }
+    function updateStickerPreview() {
+        ['post', 'comment'].forEach(function (target) {
+            var src = target === 'post' ? postSticker : commentSticker;
+            screen.querySelector('#nb-' + target + '-sticker-preview').innerHTML = src
+                ? '<img src="' + escapeText(src) + '" alt="已选择的表情包"><button type="button" data-action="remove-sticker" data-target="' + target + '">移除</button>' : '';
+        });
+    }
+    function scheduleReplies(post) {
+        if (!replyPool().length && !stickers(true).length) return false;
+        post.pendingReplyAt = Date.now() + 5000 + Math.random() * 4000;
+        armReplyTimer();
+        return true;
+    }
+    function armReplyTimer() {
+        clearTimeout(replyTimer);
+        if (!loaded || currentSession() !== storageSession) return;
+        var due = posts.filter(function (post) { return Number.isFinite(post.pendingReplyAt); }).map(function (post) { return post.pendingReplyAt; });
+        if (!due.length) return;
+        var session = storageSession;
+        replyTimer = setTimeout(function () {
+            if (currentSession() !== session || storageSession !== session) return;
+            var pool = replyPool(), stickerPool = stickers(true), changed = false;
+            posts.forEach(function (post) {
+                if (!post.pendingReplyAt || post.pendingReplyAt > Date.now()) return;
+                if (!pool.length && !stickerPool.length) return;
+                delete post.pendingReplyAt;
+                var count = Math.min(pool.length, 1 + Math.floor(Math.random() * 3));
+                var remaining = pool.slice();
+                for (var index = 0; index < count; index++) {
+                    var selected = Math.floor(Math.random() * remaining.length);
+                    var comment = { id: id(), sender: 'partner', text: remaining.splice(selected, 1)[0], createdAt: Date.now() };
+                    var chance = typeof settings !== 'undefined' && Number.isFinite(Number(settings.stickerSendChance)) ? Math.max(0, Math.min(1, Number(settings.stickerSendChance))) : 0.2;
+                    if (stickerPool.length && Math.random() < chance) comment.image = stickerPool[Math.floor(Math.random() * stickerPool.length)];
+                    post.comments.push(comment);
+                }
+                if (!count && stickerPool.length) post.comments.push({ id: id(), sender: 'partner', text: '', image: stickerPool[Math.floor(Math.random() * stickerPool.length)], createdAt: Date.now() });
+                changed = true;
+            });
+            if (changed) persist('notebookPosts', posts).then(function () { render(); }).catch(function () {});
+            if (pool.length || stickerPool.length) armReplyTimer();
+        }, Math.max(0, Math.min.apply(null, due) - Date.now()));
+    }
+    function postHtml(post, detail) {
+        var isMe = post.sender !== 'partner';
+        return '<article class="nb-post"><div class="nb-avatar">' + avatar(isMe) + '</div><div class="nb-post-body">' +
+            '<div class="nb-post-head"><span class="nb-post-name">' + escapeText(isMe ? (profile.name || myName()) : partnerName()) + '</span><span class="nb-post-meta">' + escapeText(isMe ? (profile.handle || '@me') : '@ta') + ' · ' + escapeText(post.sourceMoodDate || time(post.createdAt)) + '</span></div>' +
+            (post.text ? '<div class="nb-post-text">' + escapeText(post.text) + '</div>' : '') + stickerHtml(post.image) + '<div class="nb-post-actions">' +
+            (detail ? '' : '<button class="nb-action" data-action="open-post" data-id="' + escapeText(post.id) + '">◯ 评论 ' + post.comments.length + '</button>') +
+            (isMe ? '<button class="nb-action" data-action="delete-post" data-id="' + escapeText(post.id) + '">删除</button>' : '') + '</div></div></article>';
+    }
+    function render() {
+        if (!screen || !loaded) return;
+        screen.querySelector('.nb-name').textContent = profile.name || myName();
+        screen.querySelector('.nb-handle').textContent = profile.handle || '@me';
+        screen.querySelector('.nb-bio').textContent = profile.bio || '记录生活里的点点滴滴';
+        screen.querySelector('.nb-card-info').textContent = '对方发帖：可用字卡 ' + replyPool().length + ' 条 · 每次抽 1～5 条，随机加入 1 个心情';
+        screen.querySelector('.nb-profile-avatar').innerHTML = avatar(true);
+        screen.querySelector('.nb-banner').style.backgroundImage = profile.cover ? 'url("' + String(profile.cover).replace(/["\\\n\r]/g, '') + '")' : '';
+        screen.querySelector('.nb-feed').innerHTML = posts.length ? posts.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).map(function (post) { return postHtml(post, false); }).join('') : '<div class="nb-empty">还没有帖子<br>点右下角的 + 写下第一条记录</div>';
+        var post = posts.find(function (item) { return item.id === activePost; });
+        if (!post) { screen.querySelector('#nb-detail').hidden = true; activePost = null; return; }
+        var comments = post.comments.map(function (comment) {
+            var isMe = comment.sender === 'user';
+            return '<article class="nb-comment"><div class="nb-avatar">' + avatar(isMe) + '</div><div class="nb-post-body"><div class="nb-post-head"><span class="nb-post-name">' + escapeText(isMe ? (profile.name || myName()) : partnerName()) + '</span><span class="nb-post-meta"> · ' + escapeText(time(comment.createdAt)) + '</span></div>' + (comment.text ? '<div class="nb-comment-text">' + escapeText(comment.text) + '</div>' : '') + stickerHtml(comment.image) + '</div></article>';
+        }).join('');
+        screen.querySelector('#nb-detail-content').innerHTML = postHtml(post, true) + (comments || '<div class="nb-empty">还没有评论</div>');
+    }
+    function open() {
+        var session = currentSession();
+        if (!session || typeof localforage === 'undefined') { notify('数据尚未加载完成，请稍后再试', 'error'); return; }
+        clearTimeout(replyTimer);
+        loaded = false;
+        screen.classList.add('open');
+        screen.querySelector('.nb-feed').innerHTML = '<div class="nb-empty">正在读取记事本…</div>';
+        writeChain.catch(function () {}).then(function () {
+            return Promise.all([localforage.getItem(key(session, 'notebookPosts')), localforage.getItem(key(session, 'notebookProfile'))]);
+        }).then(function (values) {
+            if (currentSession() !== session) return;
+            if (values[0] != null && !Array.isArray(values[0])) throw new Error('记事本数据格式异常');
+            posts = (values[0] || []).map(function (post) { return Object.assign({}, post, { comments: Array.isArray(post.comments) ? post.comments : [] }); });
+            profile = values[1] && typeof values[1] === 'object' ? values[1] : {};
+            storageSession = session; activePost = null; loaded = true;
+            syncPartnerPosts(); render(); armReplyTimer();
+        }).catch(function (error) { console.error('[notebook] 读取失败', error); screen.querySelector('.nb-feed').textContent = '读取失败，请关闭后重试；原记录没有被覆盖。'; });
+    }
+    function init() {
+        screen = document.createElement('section');
+        screen.id = 'notebook-screen';
+        screen.setAttribute('aria-label', '记事本');
+        screen.innerHTML = '<div class="nb-scroll"><div class="nb-banner"><button type="button" class="nb-back" data-action="close" aria-label="返回">‹</button><button type="button" class="nb-cover-edit" data-action="cover" aria-label="更换封面">✎</button><input id="nb-cover-file" type="file" accept="image/*" hidden></div>' +
+            '<div class="nb-profile"><div class="nb-profile-top"><div class="nb-avatar nb-profile-avatar"></div><button class="nb-profile-edit" data-action="edit-profile">编辑个人资料</button></div><div class="nb-name"></div><div class="nb-handle"></div><div class="nb-bio"></div><div class="nb-card-info"></div></div><div class="nb-tabs"><div class="nb-tab">帖子</div></div><div class="nb-feed"></div></div>' +
+            '<button type="button" class="nb-compose-fab" data-action="compose" aria-label="发布帖子">＋</button>' +
+            '<div class="nb-sheet" id="nb-compose" hidden><div class="nb-sheet-header"><button type="button" data-action="close-sheet" aria-label="返回">‹</button><span>发布帖子</span></div><form class="nb-form" id="nb-post-form"><textarea name="text" maxlength="5000" placeholder="有什么想记录的？"></textarea><div id="nb-post-sticker-preview" class="nb-sticker-preview"></div><button type="button" class="nb-sticker-button" data-action="pick-post-sticker" aria-label="选择表情包">☺ 表情包</button><button class="nb-primary" type="submit">发布</button></form></div>' +
+            '<div class="nb-sheet" id="nb-detail" hidden><div class="nb-sheet-header"><button type="button" data-action="close-detail" aria-label="返回">‹</button><span>帖子与评论</span></div><div class="nb-sheet-content" id="nb-detail-content"></div><div id="nb-comment-sticker-preview" class="nb-sticker-preview"></div><form class="nb-comment-form" id="nb-comment-form"><input name="text" maxlength="2000" placeholder="写下你的回复"><button type="button" class="nb-sticker-button" data-action="pick-comment-sticker" aria-label="选择表情包">☺</button><button class="nb-primary" type="submit">回复</button></form></div>' +
+            '<div class="nb-sheet" id="nb-profile-editor" hidden><div class="nb-sheet-header"><button type="button" data-action="close-sheet" aria-label="返回">‹</button><span>编辑个人资料</span></div><form class="nb-form" id="nb-profile-form"><label>昵称<input name="name" maxlength="40"></label><label>用户名<input name="handle" maxlength="40" placeholder="@me"></label><label>简介<textarea name="bio" maxlength="500"></textarea></label><button class="nb-primary" type="submit">保存</button></form></div>' +
+            '<div class="nb-sticker-picker" id="nb-sticker-picker" hidden><div class="nb-sheet-header"><button type="button" data-action="close-sticker-picker" aria-label="返回">‹</button><span>选择表情包</span></div><div class="nb-sticker-grid"></div></div>';
+        document.body.appendChild(screen);
+        var entry = document.createElement('button'); entry.id = 'notebook-function'; entry.hidden = true; entry.addEventListener('click', open); document.body.appendChild(entry);
+        screen.addEventListener('click', function (event) {
+            var button = event.target.closest('[data-action]'); if (!button) return;
+            var action = button.dataset.action;
+            if (action === 'close') { screen.classList.remove('open'); screen.querySelectorAll('.nb-sheet').forEach(function (sheet) { sheet.hidden = true; }); screen.querySelector('#nb-sticker-picker').hidden = true; postSticker = null; commentSticker = null; updateStickerPreview(); return; }
+            if (action === 'close-sheet') { button.closest('.nb-sheet').hidden = true; return; }
+            if (action === 'close-detail') { activePost = null; commentSticker = null; updateStickerPreview(); screen.querySelector('#nb-detail').hidden = true; return; }
+            if (action === 'close-sticker-picker') { screen.querySelector('#nb-sticker-picker').hidden = true; return; }
+            if (!loaded || currentSession() !== storageSession) return;
+            if (action === 'pick-post-sticker' || action === 'pick-comment-sticker') { openStickerPicker(action === 'pick-post-sticker' ? 'post' : 'comment'); return; }
+            if (action === 'choose-sticker') {
+                var picked = pickerStickers[Number(button.dataset.index)];
+                if (stickerTarget === 'post') postSticker = picked; else commentSticker = picked;
+                updateStickerPreview(); screen.querySelector('#nb-sticker-picker').hidden = true; return;
+            }
+            if (action === 'remove-sticker') {
+                if (button.dataset.target === 'post') postSticker = null; else commentSticker = null;
+                updateStickerPreview(); return;
+            }
+            if (action === 'compose') { screen.querySelector('#nb-compose').hidden = false; return; }
+            if (action === 'open-post') { activePost = button.dataset.id; render(); screen.querySelector('#nb-detail').hidden = false; return; }
+            if (action === 'edit-profile') {
+                var form = screen.querySelector('#nb-profile-form'); form.elements.name.value = profile.name || myName(); form.elements.handle.value = profile.handle || '@me'; form.elements.bio.value = profile.bio || '';
+                screen.querySelector('#nb-profile-editor').hidden = false; return;
+            }
+            if (action === 'cover') { screen.querySelector('#nb-cover-file').click(); return; }
+            if (action === 'delete-post' && confirm('确定删除这条帖子及其评论吗？')) {
+                posts = posts.filter(function (post) { return post.id !== button.dataset.id; });
+                persist('notebookPosts', posts).then(function () { render(); armReplyTimer(); }).catch(function () {});
+            }
+        });
+        screen.querySelector('#nb-post-form').addEventListener('submit', function (event) {
+            event.preventDefault(); if (!loaded || currentSession() !== storageSession) return;
+            var form = event.currentTarget, text = form.elements.text.value.trim(); if (!text && !postSticker) return;
+            var post = { id: id(), text: text, image: postSticker, createdAt: Date.now(), comments: [] };
+            posts.push(post); var scheduled = scheduleReplies(post);
+            persist('notebookPosts', posts).then(function () { form.reset(); postSticker = null; updateStickerPreview(); screen.querySelector('#nb-compose').hidden = true; render(); if (!scheduled) notify('帖子已发布；回复库为空或已停用，暂时无法生成评论'); }).catch(function () {});
+        });
+        screen.querySelector('#nb-comment-form').addEventListener('submit', function (event) {
+            event.preventDefault(); if (!loaded || currentSession() !== storageSession) return;
+            var form = event.currentTarget, text = form.elements.text.value.trim();
+            var post = posts.find(function (item) { return item.id === activePost; }); if (!post || (!text && !commentSticker)) return;
+            post.comments.push({ id: id(), sender: 'user', text: text, image: commentSticker, createdAt: Date.now() });
+            var scheduled = post.pendingReplyAt || scheduleReplies(post);
+            persist('notebookPosts', posts).then(function () { form.reset(); commentSticker = null; updateStickerPreview(); render(); if (!scheduled) notify('回复已保存；回复库为空或已停用'); }).catch(function () {});
+        });
+        screen.querySelector('#nb-profile-form').addEventListener('submit', function (event) {
+            event.preventDefault(); if (!loaded || currentSession() !== storageSession) return;
+            var form = event.currentTarget;
+            profile.name = form.elements.name.value.trim(); profile.handle = form.elements.handle.value.trim(); profile.bio = form.elements.bio.value.trim();
+            persist('notebookProfile', profile).then(function () { screen.querySelector('#nb-profile-editor').hidden = true; render(); }).catch(function () {});
+        });
+        screen.querySelector('#nb-cover-file').addEventListener('change', function (event) {
+            var file = event.target.files[0]; event.target.value = ''; if (!file || !loaded || currentSession() !== storageSession) return;
+            if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) { notify('请选择 5MB 以内的图片', 'error'); return; }
+            var session = storageSession, reader = new FileReader();
+            reader.onload = function () { if (storageSession !== session || currentSession() !== session) return; profile.cover = reader.result; persist('notebookProfile', profile).then(render).catch(function () {}); };
+            reader.onerror = function () { notify('封面读取失败，请重试', 'error'); };
+            reader.readAsDataURL(file);
+        });
+        window.addEventListener('mood-data-updated', syncPartnerPosts);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
