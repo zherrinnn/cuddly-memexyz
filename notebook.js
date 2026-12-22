@@ -4,7 +4,7 @@
     var screen, posts = [], profile = {}, storageSession = null, activePost = null, replyTimer = null;
     var writeChain = Promise.resolve();
     var loaded = false;
-    var postSticker = null, commentSticker = null, stickerTarget = null, pickerStickers = [];
+    var postSticker = null, commentSticker = null, stickerTarget = null, pickerStickers = [], feedFilter = 'all';
 
     function escapeText(value) {
         return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
@@ -145,8 +145,13 @@
             heart: '<path d="M20.8 4.8a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.4a5.5 5.5 0 0 0 0-7.8Z"/>',
             bookmark: '<path d="M5 21V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17l-7-4-7 4Z"/>',
             share: '<path d="M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>'
+            ,home: '<path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'
+            ,search: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>'
+            ,image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 3-4 5 6"/>'
+            ,bell: '<path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20a2 2 0 0 0 4 0"/>'
+            ,list: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 8h10M7 12h10"/>'
         };
-        return '<svg class="nb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || '') + '</svg>';
+        return '<svg class="nb-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || '') + '</svg>';
     }
     function postHtml(post, detail) {
         var isMe = post.sender !== 'partner';
@@ -179,14 +184,21 @@
         screen.querySelector('.nb-work-text').textContent = profile.work || '工作经历';
         screen.querySelector('.nb-profile-avatar').innerHTML = avatar(true);
         screen.querySelector('.nb-banner').style.backgroundImage = profile.cover ? 'url("' + String(profile.cover).replace(/["\\\n\r]/g, '') + '")' : '';
-        screen.querySelector('.nb-feed').innerHTML = posts.length ? posts.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).map(function (post) { return postHtml(post, false); }).join('') : '<div class="nb-empty">还没有帖子<br>点右下角的 + 写下第一条记录</div>';
+        var filteredPosts = posts.filter(function (post) {
+            if (feedFilter === 'comments') return post.comments.length > 0;
+            if (feedFilter === 'reposts') return !!post.reposted;
+            if (feedFilter === 'media') return !!post.image;
+            return true;
+        });
+        screen.querySelectorAll('[data-filter]').forEach(function (button) { button.classList.toggle('active', button.dataset.filter === feedFilter); });
+        screen.querySelector('.nb-feed').innerHTML = filteredPosts.length ? filteredPosts.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).map(function (post) { return postHtml(post, false); }).join('') : '<div class="nb-empty">' + (feedFilter === 'all' ? '还没有帖子<br>点右下角的 + 写下第一条记录' : '这里还没有内容') + '</div>';
         var post = posts.find(function (item) { return item.id === activePost; });
         if (!post) { screen.querySelector('#nb-detail').hidden = true; activePost = null; return; }
         var comments = post.comments.map(function (comment) {
             var isMe = comment.sender === 'user';
             return '<article class="nb-comment"><div class="nb-avatar">' + avatar(isMe) + '</div><div class="nb-post-body"><div class="nb-post-head"><span class="nb-post-name">' + escapeText(isMe ? (profile.name || myName()) : partnerName()) + '</span><span class="nb-post-meta">' + escapeText(isMe ? (profile.handle || '@me') : (profile.partnerHandle || '@ta')) + ' · ' + escapeText(time(comment.createdAt)) + '</span></div>' + (comment.text ? '<div class="nb-comment-text">' + escapeText(comment.text) + '</div>' : '') + stickerHtml(comment.image) + '</div></article>';
         }).join('');
-        screen.querySelector('#nb-detail-content').innerHTML = postHtml(post, true) + '<div class="nb-reply-hint"><svg class="nb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7-2.6M12 14v3"/></svg><span>你可以回复此帖子。</span></div>' + (comments || '<div class="nb-empty">还没有评论</div>');
+        screen.querySelector('#nb-detail-content').innerHTML = postHtml(post, true) + '<div class="nb-reply-hint"><svg class="nb-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7-2.6M12 14v3"/></svg><span>你可以回复此帖子。</span></div>' + (comments || '<div class="nb-empty">还没有评论</div>');
     }
     function open() {
         var session = currentSession();
@@ -210,8 +222,9 @@
         screen = document.createElement('section');
         screen.id = 'notebook-screen';
         screen.setAttribute('aria-label', '记事本');
-        screen.innerHTML = '<div class="nb-scroll"><div class="nb-banner"><button type="button" class="nb-back" data-action="close" aria-label="返回">‹</button><button type="button" class="nb-cover-edit" data-action="cover" aria-label="更换封面">✎</button><input id="nb-cover-file" type="file" accept="image/*" hidden></div>' +
-            '<div class="nb-profile"><div class="nb-profile-top"><div class="nb-avatar nb-profile-avatar"></div><button class="nb-profile-edit" data-action="edit-profile">编辑个人资料</button></div><div class="nb-name"></div><div class="nb-handle"></div><button type="button" class="nb-bio" data-action="edit-bio" aria-label="修改简介"></button><div class="nb-profile-meta"><button type="button" class="nb-meta-item" data-action="edit-location" aria-label="修改地点"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg><span class="nb-location-text"></span></button><button type="button" class="nb-meta-item" data-action="edit-joined" aria-label="修改加入日期"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 9h18"/></svg><span class="nb-joined-text"></span><span aria-hidden="true">›</span></button><button type="button" class="nb-meta-item nb-work" data-action="edit-work" aria-label="修改工作经历"><span aria-hidden="true">＋</span><span class="nb-work-text"></span></button></div></div><div class="nb-tabs"><div class="nb-tab">帖子</div></div><div class="nb-feed"></div></div>' +
+        screen.innerHTML = '<div class="nb-scroll"><div class="nb-banner"><button type="button" class="nb-back" data-action="close" aria-label="返回">‹</button><button type="button" class="nb-cover-edit" data-action="open-chat-search" aria-label="搜索聊天">' + icon('search') + '</button><input id="nb-cover-file" type="file" accept="image/*" hidden></div>' +
+            '<div class="nb-profile"><div class="nb-profile-top"><div class="nb-avatar nb-profile-avatar"></div><button class="nb-profile-edit" data-action="cover">更换封面</button></div><div class="nb-name"></div><div class="nb-handle"></div><button type="button" class="nb-bio" data-action="edit-bio" aria-label="修改简介"></button><div class="nb-profile-meta"><button type="button" class="nb-meta-item" data-action="edit-location" aria-label="修改地点"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg><span class="nb-location-text"></span></button><button type="button" class="nb-meta-item" data-action="edit-joined" aria-label="修改加入日期"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 9h18"/></svg><span class="nb-joined-text"></span><span aria-hidden="true">›</span></button><button type="button" class="nb-meta-item nb-work" data-action="edit-work" aria-label="修改工作经历"><span aria-hidden="true">＋</span><span class="nb-work-text"></span></button></div><button class="nb-profile-edit nb-profile-edit-wide" data-action="edit-profile">编辑个人资料</button></div><div class="nb-tabs"><button class="nb-tab" data-action="filter" data-filter="all">' + icon('list') + ' 帖子</button><button class="nb-tab" data-action="filter" data-filter="comments" aria-label="有评论的帖子">' + icon('comment') + '</button><button class="nb-tab" data-action="filter" data-filter="reposts" aria-label="已标记转发">' + icon('repost') + '</button><button class="nb-tab" data-action="filter" data-filter="media" aria-label="带图片的帖子">' + icon('image') + '</button></div><div class="nb-feed"></div></div>' +
+            '<nav class="nb-bottom-nav" aria-label="记事本导航"><button data-action="nav-home" aria-label="帖子主页">' + icon('home') + '</button><button data-action="open-chat-search" aria-label="搜索聊天">' + icon('search') + '</button><button data-action="filter" data-filter="reposts" aria-label="已标记转发">' + icon('repost') + '</button><button data-action="filter" data-filter="comments" aria-label="查看评论">' + icon('bell') + '</button><button data-action="nav-home" aria-label="个人主页">' + icon('comment') + '</button></nav>' +
             '<button type="button" class="nb-compose-fab" data-action="compose" aria-label="发布帖子">＋</button>' +
             '<div class="nb-sheet" id="nb-compose" hidden><div class="nb-sheet-header"><button type="button" data-action="close-sheet" aria-label="返回">‹</button><span>发布帖子</span></div><form class="nb-form" id="nb-post-form"><textarea name="text" maxlength="5000" placeholder="有什么想记录的？"></textarea><div id="nb-post-sticker-preview" class="nb-sticker-preview"></div><button type="button" class="nb-sticker-button" data-action="pick-post-sticker" aria-label="选择表情包">☺ 表情包</button><button class="nb-primary" type="submit">发布</button></form></div>' +
             '<div class="nb-sheet" id="nb-detail" hidden><div class="nb-sheet-header nb-detail-header"><button type="button" data-action="close-detail" aria-label="返回">‹</button><span>帖子</span><span aria-hidden="true">•••</span></div><div class="nb-sheet-content" id="nb-detail-content"></div><div id="nb-comment-sticker-preview" class="nb-sticker-preview"></div><form class="nb-comment-form" id="nb-comment-form"><input name="text" maxlength="2000" placeholder="添加回复"><button type="button" class="nb-sticker-button" data-action="pick-comment-sticker" aria-label="选择表情包">☺</button><button class="nb-primary" type="submit">回复</button></form></div>' +
@@ -227,6 +240,8 @@
             if (action === 'close-detail') { activePost = null; commentSticker = null; updateStickerPreview(); screen.querySelector('#nb-detail').hidden = true; return; }
             if (action === 'close-sticker-picker') { screen.querySelector('#nb-sticker-picker').hidden = true; return; }
             if (!loaded || currentSession() !== storageSession) return;
+            if (action === 'open-chat-search') { if (typeof window.openChatSearch === 'function') window.openChatSearch(); return; }
+            if (action === 'filter' || action === 'nav-home') { feedFilter = action === 'nav-home' ? 'all' : button.dataset.filter; render(); if (action === 'nav-home') screen.querySelector('.nb-scroll').scrollTop = 0; return; }
             if (action === 'focus-comment') { screen.querySelector('#nb-comment-form input').focus(); return; }
             if (action === 'toggle-like' || action === 'toggle-bookmark' || action === 'toggle-repost') {
                 var currentPost = posts.find(function (item) { return item.id === activePost; });
